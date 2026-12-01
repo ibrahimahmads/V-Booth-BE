@@ -33,7 +33,7 @@ public class EventController {
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<EventResponse> getEventDetail(@PathVariable UUID id) {
-        return ResponseEntity.ok(eventService.getEventById(id));
+        return ResponseEntity.ok(eventService.getEventResponseById(id));
     }
 
     @GetMapping("/me")

@@ -13,7 +13,8 @@ import java.util.UUID;
 public interface EventService {
     EventResponse save(UUID accountId,EventCreateRequest payload);
     EventResponse getEventMeById(UUID id, UUID accountId);
-    EventResponse getEventById(UUID id);
+    EventResponse getEventResponseById(UUID id);
+    Event getEventById(UUID id);
     EventResponse update(UUID accountId,UUID id, EventUpdateRequest payload);
     void delete(UUID id, UUID accountId);
     Page<EventResponse> getAll(Pageable pageable, EventUserSeach search);

@@ -1,9 +1,11 @@
 package com.ibrahimahmads.github.vbooth.service.impl;
 
 import com.ibrahimahmads.github.vbooth.dto.request.FrameRequest;
+import com.ibrahimahmads.github.vbooth.entity.Event;
 import com.ibrahimahmads.github.vbooth.entity.Frame;
 import com.ibrahimahmads.github.vbooth.repository.FrameRepository;
 import com.ibrahimahmads.github.vbooth.service.CloudinaryService;
+import com.ibrahimahmads.github.vbooth.service.EventService;
 import com.ibrahimahmads.github.vbooth.service.FrameService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,15 +17,15 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class FrameServiceImpl implements FrameService {
     private final FrameRepository frameRepository;
+    private final EventService eventService;
     private final CloudinaryService cloudinaryService;
 
     @Override
     public Frame saveFrame(FrameRequest payload) {
-        if (payload.nameTheme() == null || payload.nameTheme().isBlank()) {
-            throw new IllegalArgumentException("Nama tema tidak boleh kosong");
-        }
+        Event event = eventService.getEventById(payload.eventId());
         String overlay = cloudinaryService.uploadImageFrame(payload.overlay());
         Frame frame = Frame.builder()
+                .event(event)
                 .nameTheme(payload.nameTheme())
                 .overlayUrl(overlay)
                 .build();

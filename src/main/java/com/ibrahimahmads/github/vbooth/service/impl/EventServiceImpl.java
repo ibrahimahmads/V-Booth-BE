@@ -69,9 +69,14 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
-    public EventResponse getEventById(UUID id) {
+    public EventResponse getEventResponseById(UUID id) {
         Event event = eventRepository.findByid(id).orElseThrow(()-> new RuntimeException("Event tidak ditemukan"));
         return event.toResponse();
+    }
+
+    @Override
+    public Event getEventById(UUID id) {
+        return eventRepository.findByid(id).orElseThrow(()-> new RuntimeException("Event tidak ditemukan"));
     }
 
     @Override
