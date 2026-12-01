@@ -7,7 +7,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.UUID;
 
 public record FrameRequest(
-        @NotBlank(message = "Id acara tidak boleh kosong!!!")
+        @NotNull(message = "Id acara tidak boleh kosong!!!")
         UUID eventId,
         @NotBlank(message = "Tema tidak boleh kosong!!!")
         String nameTheme,

@@ -58,6 +58,8 @@ public class Event extends BaseCreatedEntity {
 
     @Formula("(select count(g.id) from m_greeting g where g.event_id = id)")
     private Integer numberOfGreetings;
+    @Formula("(select count(f.id) from m_frame f where f.event_id = id)")
+    private Integer numberOfFrames;
 
     public EventResponse toResponse(){
         return EventResponse.builder()
@@ -68,6 +70,7 @@ public class Event extends BaseCreatedEntity {
                 .eventStatus(eventStatus)
                 .eventLocation(eventLocation)
                 .eventType(eventTypes)
+                .numberOfFrames(numberOfFrames == null? 0 : numberOfFrames)
                 .numberOfGreetings(numberOfGreetings == null? 0 : numberOfGreetings)
                 .eventDate(eventDate.toString())
                 .eventStartTime(DateUtil.formatTime(eventStartTime))

@@ -126,7 +126,7 @@ public class EventServiceImpl implements EventService {
         event.setEventStartTime(payload.eventStartTime());
         event.setEventEndTime(payload.eventEndTime());
         event.setEventLocation(payload.eventLocation());
-        event.setEventStatus(EventStatus.ACTIVE);
+        event.setEventStatus(event.getNumberOfFrames() > 0 ? EventStatus.ACTIVE : EventStatus.DRAFT);
         Event updatedEvent = eventRepository.save(event);
         return updatedEvent.toResponse();
     }

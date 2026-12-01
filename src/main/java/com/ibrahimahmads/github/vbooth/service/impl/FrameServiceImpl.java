@@ -1,5 +1,6 @@
 package com.ibrahimahmads.github.vbooth.service.impl;
 
+import com.ibrahimahmads.github.vbooth.dto.request.BatchFrameRequest;
 import com.ibrahimahmads.github.vbooth.dto.request.FrameRequest;
 import com.ibrahimahmads.github.vbooth.entity.Event;
 import com.ibrahimahmads.github.vbooth.entity.Frame;
@@ -9,7 +10,9 @@ import com.ibrahimahmads.github.vbooth.service.EventService;
 import com.ibrahimahmads.github.vbooth.service.FrameService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,6 +33,44 @@ public class FrameServiceImpl implements FrameService {
                 .overlayUrl(overlay)
                 .build();
         return frameRepository.save(frame);
+    }
+
+    @Override
+    @Transactional
+    public List<Frame> saveBatchFrames(BatchFrameRequest payload) {
+        Event event = eventService.getEventById(payload.eventId());
+
+        List<String> uploadedUrls = new ArrayList<>();
+        try {
+            List<Frame> frames = new ArrayList<>();
+
+            for (BatchFrameRequest.FrameItem item : payload.frames()) {
+                if (item.overlay().isEmpty()) {
+                    throw new IllegalArgumentException(
+                            "Overlay tidak boleh kosong untuk tema: " + item.nameTheme());
+                }
+
+                String overlayUrl = cloudinaryService.uploadImageFrame(item.overlay());
+                uploadedUrls.add(overlayUrl);
+
+                frames.add(Frame.builder()
+                        .event(event)
+                        .nameTheme(item.nameTheme())
+                        .overlayUrl(overlayUrl)
+                        .build());
+            }
+
+            return frameRepository.saveAll(frames);
+        } catch (Exception e) {
+            // Rollback manual: hapus file Cloudinary yang sudah terlanjur terupload
+            uploadedUrls.forEach(url -> {
+                try {
+                    cloudinaryService.deleteFile(url, "image");
+                } catch (Exception ignored) {
+                }
+            });
+            throw e;
+        }
     }
 
     @Override
@@ -61,6 +102,5 @@ public class FrameServiceImpl implements FrameService {
         Frame frame = frameRepository.findById(id).orElseThrow();
         cloudinaryService.deleteFile(frame.getOverlayUrl(), "image");
         frameRepository.delete(frame);
-        System.out.println("Frame deleted: " + id);
     }
 }

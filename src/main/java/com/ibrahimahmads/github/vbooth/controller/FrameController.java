@@ -1,8 +1,10 @@
 package com.ibrahimahmads.github.vbooth.controller;
 
+import com.ibrahimahmads.github.vbooth.dto.request.BatchFrameRequest;
 import com.ibrahimahmads.github.vbooth.dto.request.FrameRequest;
 import com.ibrahimahmads.github.vbooth.entity.Frame;
 import com.ibrahimahmads.github.vbooth.service.FrameService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -21,6 +23,11 @@ public class FrameController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Frame> save(@ModelAttribute FrameRequest payload) {
         return ResponseEntity.status(HttpStatus.CREATED).body(frameService.saveFrame(payload));
+    }
+
+    @PostMapping(value = "/batch", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<List<Frame>> saveBatchFrame(@Valid @ModelAttribute BatchFrameRequest payload) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(frameService.saveBatchFrames(payload));
     }
 
     @GetMapping

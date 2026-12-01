@@ -23,6 +23,7 @@ public class EventResponse {
     private String eventEndTime;
     private String eventLocation;
     private Integer numberOfGreetings;
+    private Integer numberOfFrames;
     private EventStatus eventStatus;
     private EventTypes eventType;
     private PaketInfo paket;
