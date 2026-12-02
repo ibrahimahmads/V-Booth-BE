@@ -34,5 +34,6 @@ public class EventResponse {
         private UUID id;
         private String name;
         private Integer maxGreetings;
+        private Integer maxFrames;
     }
 }

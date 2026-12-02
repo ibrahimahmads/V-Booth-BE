@@ -2,6 +2,7 @@ package com.ibrahimahmads.github.vbooth.service.impl;
 
 import com.ibrahimahmads.github.vbooth.dto.request.BatchFrameRequest;
 import com.ibrahimahmads.github.vbooth.dto.request.FrameRequest;
+import com.ibrahimahmads.github.vbooth.dto.response.FrameResponse;
 import com.ibrahimahmads.github.vbooth.entity.Event;
 import com.ibrahimahmads.github.vbooth.entity.Frame;
 import com.ibrahimahmads.github.vbooth.repository.FrameRepository;
@@ -24,7 +25,7 @@ public class FrameServiceImpl implements FrameService {
     private final CloudinaryService cloudinaryService;
 
     @Override
-    public Frame saveFrame(FrameRequest payload) {
+    public FrameResponse saveFrame(FrameRequest payload) {
         Event event = eventService.getEventById(payload.eventId());
         String overlay = cloudinaryService.uploadImageFrame(payload.overlay());
         Frame frame = Frame.builder()
@@ -32,14 +33,16 @@ public class FrameServiceImpl implements FrameService {
                 .nameTheme(payload.nameTheme())
                 .overlayUrl(overlay)
                 .build();
-        return frameRepository.save(frame);
+        return frameRepository.save(frame).toResponse();
     }
 
     @Override
     @Transactional
-    public List<Frame> saveBatchFrames(BatchFrameRequest payload) {
+    public List<FrameResponse> saveBatchFrames(BatchFrameRequest payload) {
         Event event = eventService.getEventById(payload.eventId());
-
+        if(event.getNumberOfFrames() + payload.frames().size() > event.getPaket().getMaxFrame()){
+            throw new IllegalArgumentException("Jumlah frame melebihi batas maksimum");
+        }
         List<String> uploadedUrls = new ArrayList<>();
         try {
             List<Frame> frames = new ArrayList<>();
@@ -60,7 +63,7 @@ public class FrameServiceImpl implements FrameService {
                         .build());
             }
 
-            return frameRepository.saveAll(frames);
+            return frameRepository.saveAll(frames).stream().map(Frame::toResponse).toList();
         } catch (Exception e) {
             // Rollback manual: hapus file Cloudinary yang sudah terlanjur terupload
             uploadedUrls.forEach(url -> {
@@ -74,12 +77,12 @@ public class FrameServiceImpl implements FrameService {
     }
 
     @Override
-    public List<Frame> getAllFrames() {
-        return frameRepository.findAll();
+    public List<FrameResponse> getAllFrames() {
+        return frameRepository.findAll().stream().map(Frame::toResponse).toList();
     }
 
     @Override
-    public Frame updateFrame(UUID id, FrameRequest payload) {
+    public FrameResponse updateFrame(UUID id, FrameRequest payload) {
         if (payload.nameTheme().isBlank()) {
             throw new IllegalArgumentException("Nama tema tidak boleh kosong");
         }
@@ -93,7 +96,7 @@ public class FrameServiceImpl implements FrameService {
         String overlay = cloudinaryService.uploadImageFrame(payload.overlay());
         frame.setNameTheme(payload.nameTheme());
         frame.setOverlayUrl(overlay);
-        return frameRepository.save(frame);
+        return frameRepository.save(frame).toResponse();
 
     }
 

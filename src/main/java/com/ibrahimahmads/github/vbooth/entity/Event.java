@@ -79,6 +79,7 @@ public class Event extends BaseCreatedEntity {
                         .id(paket.getId())
                         .name(paket.getName())
                         .maxGreetings(paket.getMaxGreetings())
+                        .maxFrames(paket.getMaxFrame())
                         .build())
                 .build();
     }

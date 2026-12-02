@@ -1,5 +1,6 @@
 package com.ibrahimahmads.github.vbooth.entity;
 
+import com.ibrahimahmads.github.vbooth.dto.response.FrameResponse;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.UuidGenerator;
@@ -23,4 +24,13 @@ public class Frame {
     @ManyToOne
     @JoinColumn(name = "event_id")
     private Event event;
+
+    public FrameResponse toResponse(){
+        return FrameResponse.builder()
+                .id(id)
+                .nameTheme(nameTheme)
+                .overlayUrl(overlayUrl)
+                .eventId(event.getId())
+                .build();
+    }
 }
