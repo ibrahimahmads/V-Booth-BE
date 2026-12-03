@@ -1,6 +1,7 @@
 package com.ibrahimahmads.github.vbooth.controller;
 
 import com.ibrahimahmads.github.vbooth.dto.request.BatchFrameRequest;
+import com.ibrahimahmads.github.vbooth.dto.request.EditFrameRequest;
 import com.ibrahimahmads.github.vbooth.dto.request.FrameRequest;
 import com.ibrahimahmads.github.vbooth.dto.response.FrameResponse;
 import com.ibrahimahmads.github.vbooth.service.FrameService;
@@ -38,9 +39,20 @@ public class FrameController {
         return ResponseEntity.ok(frameService.getAllFrames());
     }
 
+    @GetMapping(value = "/{id}")
+    public ResponseEntity<FrameResponse> getFramesById(@PathVariable UUID id) {
+        return ResponseEntity.ok(frameService.getFrameResponseById(id));
+    }
+
+    @GetMapping(value = "/event/{eventId}")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<List<FrameResponse>> getFramesByEventId(@PathVariable UUID eventId) {
+        return ResponseEntity.ok(frameService.getAllFramesByEventId(eventId));
+    }
+
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<FrameResponse> update(@ModelAttribute FrameRequest payload, @PathVariable UUID id) {
+    public ResponseEntity<FrameResponse> update(@ModelAttribute EditFrameRequest payload, @PathVariable UUID id) {
         return ResponseEntity.ok(frameService.updateFrame(id, payload));
     }
 

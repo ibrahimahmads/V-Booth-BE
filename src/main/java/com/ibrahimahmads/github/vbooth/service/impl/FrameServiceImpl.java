@@ -1,6 +1,7 @@
 package com.ibrahimahmads.github.vbooth.service.impl;
 
 import com.ibrahimahmads.github.vbooth.dto.request.BatchFrameRequest;
+import com.ibrahimahmads.github.vbooth.dto.request.EditFrameRequest;
 import com.ibrahimahmads.github.vbooth.dto.request.FrameRequest;
 import com.ibrahimahmads.github.vbooth.dto.response.FrameResponse;
 import com.ibrahimahmads.github.vbooth.entity.Event;
@@ -10,6 +11,7 @@ import com.ibrahimahmads.github.vbooth.service.CloudinaryService;
 import com.ibrahimahmads.github.vbooth.service.EventService;
 import com.ibrahimahmads.github.vbooth.service.FrameService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +21,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class FrameServiceImpl implements FrameService {
     private final FrameRepository frameRepository;
     private final EventService eventService;
@@ -27,6 +30,9 @@ public class FrameServiceImpl implements FrameService {
     @Override
     public FrameResponse saveFrame(FrameRequest payload) {
         Event event = eventService.getEventById(payload.eventId());
+        if(event.getNumberOfFrames() + 1 > event.getPaket().getMaxFrame()){
+            throw new IllegalArgumentException("Jumlah frame melebihi batas maksimum");
+        }
         String overlay = cloudinaryService.uploadImageFrame(payload.overlay());
         Frame frame = Frame.builder()
                 .event(event)
@@ -82,28 +88,54 @@ public class FrameServiceImpl implements FrameService {
     }
 
     @Override
-    public FrameResponse updateFrame(UUID id, FrameRequest payload) {
-        if (payload.nameTheme().isBlank()) {
-            throw new IllegalArgumentException("Nama tema tidak boleh kosong");
-        }
+    public List<FrameResponse> getAllFramesByEventId(UUID eventId) {
+        return frameRepository.findAllByEventId(eventId).stream().map(Frame::toResponse).toList();
+    }
 
-        if (payload.overlay().isEmpty()) {
-            throw new IllegalArgumentException("Overlay tidak boleh kosong");
-        }
+    @Override
+    public Frame getFrameById(UUID id) {
+        return frameRepository.findById(id).orElseThrow(()-> new RuntimeException("Frame tidak ditemukan"));
+    }
 
-        Frame frame = frameRepository.findById(id).orElseThrow();
-        cloudinaryService.deleteFile(frame.getOverlayUrl(), "image");
-        String overlay = cloudinaryService.uploadImageFrame(payload.overlay());
+    @Override
+    public FrameResponse getFrameResponseById(UUID id) {
+        return getFrameById(id).toResponse();
+    }
+
+    @Override
+    public FrameResponse updateFrame(UUID id, EditFrameRequest payload) {
+        Frame frame = getFrameById(id);
         frame.setNameTheme(payload.nameTheme());
+        if(payload.overlay().isEmpty()){
+            return frameRepository.save(frame).toResponse();
+        }
+        String currentOverlayUrl = frame.getOverlayUrl();
+        String overlay = cloudinaryService.uploadImageFrame(payload.overlay());
         frame.setOverlayUrl(overlay);
-        return frameRepository.save(frame).toResponse();
+        Frame saved;
+        try {
+            saved = frameRepository.saveAndFlush(frame);
+        } catch (Exception e) {
+            deleteQuietly(overlay);   // DB gagal: buang file baru
+            throw e;
+        }
 
+        deleteQuietly(currentOverlayUrl);       // sukses: buang file lama, kegagalan cukup di-log
+        return saved.toResponse();
     }
 
     @Override
     public void deleteFrame(UUID id) {
         Frame frame = frameRepository.findById(id).orElseThrow();
-        cloudinaryService.deleteFile(frame.getOverlayUrl(), "image");
         frameRepository.delete(frame);
+        cloudinaryService.deleteFile(frame.getOverlayUrl(), "image");
+    }
+
+    private void deleteQuietly(String url) {
+        try {
+            cloudinaryService.deleteFile(url, "image");
+        } catch (Exception e) {
+            log.warn("Gagal menghapus file Cloudinary: {}", url, e);
+        }
     }
 }
