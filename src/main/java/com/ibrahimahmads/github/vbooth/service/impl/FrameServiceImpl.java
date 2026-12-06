@@ -106,7 +106,7 @@ public class FrameServiceImpl implements FrameService {
     public FrameResponse updateFrame(UUID id, EditFrameRequest payload) {
         Frame frame = getFrameById(id);
         frame.setNameTheme(payload.nameTheme());
-        if(payload.overlay().isEmpty()){
+        if(payload.overlay() == null || payload.overlay().isEmpty()){
             return frameRepository.save(frame).toResponse();
         }
         String currentOverlayUrl = frame.getOverlayUrl();
@@ -127,8 +127,10 @@ public class FrameServiceImpl implements FrameService {
     @Override
     public void deleteFrame(UUID id) {
         Frame frame = frameRepository.findById(id).orElseThrow();
+        String overlayUrl = frame.getOverlayUrl();
         frameRepository.delete(frame);
-        cloudinaryService.deleteFile(frame.getOverlayUrl(), "image");
+        frameRepository.flush();
+        deleteQuietly(overlayUrl);
     }
 
     private void deleteQuietly(String url) {
