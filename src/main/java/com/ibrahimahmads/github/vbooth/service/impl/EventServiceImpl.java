@@ -126,7 +126,7 @@ public class EventServiceImpl implements EventService {
         event.setEventStartTime(payload.eventStartTime());
         event.setEventEndTime(payload.eventEndTime());
         event.setEventLocation(payload.eventLocation());
-        event.setEventStatus(event.getNumberOfFrames() > 0 ? EventStatus.ACTIVE : EventStatus.DRAFT);
+        eventStatusRefresh(event);
         Event updatedEvent = eventRepository.save(event);
         return updatedEvent.toResponse();
     }
@@ -155,5 +155,18 @@ public class EventServiceImpl implements EventService {
     public Page<EventResponse> getAllByAccountId(UUID accountId, Pageable pageable, EventUserSeach search) {
         Specification<Event> specification = EventUserSpecification.getSpecification(accountId, search);
         return eventRepository.findAll(specification, pageable).map(Event::toResponse);
+    }
+
+    @Override
+    public void eventStatusRefresh(Event event) {
+        if (event.getEventStatus() == EventStatus.COMPLETED
+                || event.getEventStatus() == EventStatus.CANCELLED) {
+            return;
+        }
+
+        boolean hasSlug = event.getSlug() != null && !event.getSlug().isBlank();
+        boolean hasFrame = event.getNumberOfFrames() > 0;
+
+        event.setEventStatus(hasSlug && hasFrame ? EventStatus.ACTIVE : EventStatus.DRAFT);
     }
 }

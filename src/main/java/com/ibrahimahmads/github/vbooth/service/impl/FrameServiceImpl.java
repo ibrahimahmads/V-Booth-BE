@@ -28,18 +28,26 @@ public class FrameServiceImpl implements FrameService {
     private final CloudinaryService cloudinaryService;
 
     @Override
+    @Transactional
     public FrameResponse saveFrame(FrameRequest payload) {
         Event event = eventService.getEventById(payload.eventId());
         if(event.getNumberOfFrames() + 1 > event.getPaket().getMaxFrame()){
             throw new IllegalArgumentException("Jumlah frame melebihi batas maksimum");
         }
         String overlay = cloudinaryService.uploadImageFrame(payload.overlay());
-        Frame frame = Frame.builder()
-                .event(event)
-                .nameTheme(payload.nameTheme())
-                .overlayUrl(overlay)
-                .build();
-        return frameRepository.save(frame).toResponse();
+        try {
+            Frame frame = Frame.builder()
+                    .event(event)
+                    .nameTheme(payload.nameTheme())
+                    .overlayUrl(overlay)
+                    .build();
+            Frame saved = frameRepository.saveAndFlush(frame);
+            eventService.eventStatusRefresh(event);
+            return saved.toResponse();
+        } catch (Exception e) {
+            try { deleteQuietly(overlay); } catch (Exception ignored) {}
+            throw e;
+        }
     }
 
     @Override
@@ -68,7 +76,7 @@ public class FrameServiceImpl implements FrameService {
                         .overlayUrl(overlayUrl)
                         .build());
             }
-
+            eventService.eventStatusRefresh(event);
             return frameRepository.saveAll(frames).stream().map(Frame::toResponse).toList();
         } catch (Exception e) {
             // Rollback manual: hapus file Cloudinary yang sudah terlanjur terupload
@@ -103,6 +111,7 @@ public class FrameServiceImpl implements FrameService {
     }
 
     @Override
+    @Transactional
     public FrameResponse updateFrame(UUID id, EditFrameRequest payload) {
         Frame frame = getFrameById(id);
         frame.setNameTheme(payload.nameTheme());
@@ -125,6 +134,7 @@ public class FrameServiceImpl implements FrameService {
     }
 
     @Override
+    @Transactional
     public void deleteFrame(UUID id) {
         Frame frame = frameRepository.findById(id).orElseThrow();
         String overlayUrl = frame.getOverlayUrl();

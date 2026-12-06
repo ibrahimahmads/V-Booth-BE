@@ -20,4 +20,5 @@ public interface EventService {
     Page<EventResponse> getAll(Pageable pageable, EventUserSeach search);
     Page<EventResponse> getAllByAccountId(UUID accountId, Pageable pageable, EventUserSeach search);
     EventResponse save(Event event);
+    void eventStatusRefresh(Event event);
 }
