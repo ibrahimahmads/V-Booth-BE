@@ -15,4 +15,5 @@ public interface GreetingService {
     List<GreetingsResponse> getAll();
     void deleteById(UUID id);
     DownloadPhotoResponse downloadPhoto(UUID id) throws IOException;
+    List<GreetingsResponse> getAllByEventId(UUID eventId);
 }

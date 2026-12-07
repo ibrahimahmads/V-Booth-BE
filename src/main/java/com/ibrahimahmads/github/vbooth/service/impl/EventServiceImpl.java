@@ -172,6 +172,7 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<EventResponse> getEventBySlug(String slug) {
         return eventRepository.findBySlug(slug).map(Event::toResponse);
     }

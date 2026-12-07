@@ -77,6 +77,11 @@ public class GreetingServiceImpl implements GreetingService {
     }
 
     @Override
+    public List<GreetingsResponse> getAllByEventId(UUID eventId) {
+        return greetingRepository.findAllByEventId(eventId).stream().map(Greetings::toResponse).toList();
+    }
+
+    @Override
     public void deleteById(UUID id) {
         Greetings greetings = greetingRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Greeting tidak ditemukan dengan ID: " + id));

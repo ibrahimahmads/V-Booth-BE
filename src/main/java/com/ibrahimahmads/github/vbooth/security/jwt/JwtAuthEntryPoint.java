@@ -13,15 +13,19 @@ import java.io.IOException;
 public class JwtAuthEntryPoint implements AuthenticationEntryPoint {
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) throws IOException, ServletException {
+        boolean expired = request.getAttribute("jwt_expired") != null;
+        String message = expired
+                ? "Sesi berakhir, silakan login kembali"
+                : "Silakan login terlebih dahulu";
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json");
         response.getWriter().write("""
                 {
                 "status" : 401,
                 "error" : "Unauthorized",
-                "message" : "JWT token is missing or invalid"
+                "message" : "%s"
                 }
-                """);
+                """.formatted(message));
     }
 }
 

@@ -1,20 +1,20 @@
 package com.ibrahimahmads.github.vbooth.security.jwt;
 
 import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.io.IOException;
 
@@ -22,17 +22,14 @@ import java.io.IOException;
 public class JwtFilter extends OncePerRequestFilter {
     private final JwtUtil jwtUtil;
     private final UserDetailsService userDetailsService;
-    private final HandlerExceptionResolver resolver;
 
     @Value("${jwt.access-token-cookie-name}")
     private String cokieName;
 
     public JwtFilter(JwtUtil jwtUtil,
-                     UserDetailsService userDetailsService,
-                     @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) {
+                     UserDetailsService userDetailsService) {
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
-        this.resolver = resolver;
     }
 
     @Override
@@ -65,10 +62,14 @@ public class JwtFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 }
             }
-            filterChain.doFilter(request, response);
         }catch (ExpiredJwtException e){
-            resolver.resolveException(request, response, null, e);
+            request.setAttribute("jwt_expired", true);
+            SecurityContextHolder.clearContext();
+        } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e){
+            SecurityContextHolder.clearContext();
         }
+
+        filterChain.doFilter(request, response);
     }
 }
 

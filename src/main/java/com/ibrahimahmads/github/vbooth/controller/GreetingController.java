@@ -27,6 +27,11 @@ public class GreetingController {
                 .body(greetingService.save(payload));
     }
 
+    @GetMapping(value = "/event/{eventId}")
+    public ResponseEntity<List<GreetingsResponse>> showAllGreetingsByEventId(@PathVariable UUID eventId) {
+        return ResponseEntity.ok(greetingService.getAllByEventId(eventId));
+    }
+
     @GetMapping(value = "/{id}")
     public ResponseEntity<GreetingsResponse> showGreetingById(@PathVariable UUID id) {
         return ResponseEntity.ok(greetingService.getById(id));

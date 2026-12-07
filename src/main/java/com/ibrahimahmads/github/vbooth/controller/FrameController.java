@@ -35,6 +35,7 @@ public class FrameController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<FrameResponse>> getAllFrames() {
         return ResponseEntity.ok(frameService.getAllFrames());
     }
@@ -45,7 +46,6 @@ public class FrameController {
     }
 
     @GetMapping(value = "/event/{eventId}")
-    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<List<FrameResponse>> getFramesByEventId(@PathVariable UUID eventId) {
         return ResponseEntity.ok(frameService.getAllFramesByEventId(eventId));
     }
