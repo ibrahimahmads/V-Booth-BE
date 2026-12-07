@@ -20,4 +20,5 @@ public interface EventRepository extends JpaRepository<Event, UUID> , JpaSpecifi
     @Override
     @EntityGraph(attributePaths = {"paket", "account"})
     Page<Event> findAll(Specification<Event> spec, Pageable pageable);
+    Optional<Event> findBySlug(String slug);
 }

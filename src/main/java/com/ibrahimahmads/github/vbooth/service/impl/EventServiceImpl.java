@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -168,5 +169,10 @@ public class EventServiceImpl implements EventService {
         boolean hasFrame = event.getNumberOfFrames() > 0;
 
         event.setEventStatus(hasSlug && hasFrame ? EventStatus.ACTIVE : EventStatus.DRAFT);
+    }
+
+    @Override
+    public Optional<EventResponse> getEventBySlug(String slug) {
+        return eventRepository.findBySlug(slug).map(Event::toResponse);
     }
 }

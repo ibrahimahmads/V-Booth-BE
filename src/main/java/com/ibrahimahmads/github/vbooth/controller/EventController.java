@@ -16,6 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @RestController
@@ -76,6 +77,11 @@ public class EventController {
         UserContext userContext = (UserContext) authentication.getPrincipal();
         eventService.delete(userContext.getAccountId(),id);
         return ResponseEntity.ok("Event deleted successfully");
+    }
+
+    @GetMapping("/{slug}")
+    public ResponseEntity<Optional<EventResponse>> getEventBySlug(@PathVariable String slug) {
+        return ResponseEntity.ok(eventService.getEventBySlug(slug));
     }
 
 }

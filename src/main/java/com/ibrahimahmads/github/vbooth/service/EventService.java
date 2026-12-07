@@ -8,6 +8,7 @@ import com.ibrahimahmads.github.vbooth.entity.Event;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public interface EventService {
@@ -21,4 +22,5 @@ public interface EventService {
     Page<EventResponse> getAllByAccountId(UUID accountId, Pageable pageable, EventUserSeach search);
     EventResponse save(Event event);
     void eventStatusRefresh(Event event);
+    Optional<EventResponse> getEventBySlug(String slug);
 }
