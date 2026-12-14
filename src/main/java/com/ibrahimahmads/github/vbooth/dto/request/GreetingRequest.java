@@ -4,7 +4,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.UUID;
+
 public record GreetingRequest(
+        @NotNull(message = "Id acara tidak boleh kosong!!!")
+        UUID eventId,
         @NotBlank(message = "Nama tamu tidak boleh kosong!!!")
         String guestName,
         @NotNull(message = "Foto tidak boleh kosong!!!")

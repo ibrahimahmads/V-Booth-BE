@@ -3,9 +3,11 @@ package com.ibrahimahmads.github.vbooth.service.impl;
 import com.ibrahimahmads.github.vbooth.dto.request.GreetingRequest;
 import com.ibrahimahmads.github.vbooth.dto.response.DownloadPhotoResponse;
 import com.ibrahimahmads.github.vbooth.dto.response.GreetingsResponse;
+import com.ibrahimahmads.github.vbooth.entity.Event;
 import com.ibrahimahmads.github.vbooth.entity.Greetings;
 import com.ibrahimahmads.github.vbooth.repository.GreetingRepository;
 import com.ibrahimahmads.github.vbooth.service.CloudinaryService;
+import com.ibrahimahmads.github.vbooth.service.EventService;
 import com.ibrahimahmads.github.vbooth.service.GreetingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -24,18 +26,18 @@ import java.util.UUID;
 public class GreetingServiceImpl implements GreetingService {
     private final GreetingRepository greetingRepository;
     private final CloudinaryService cloudinaryService;
+    private final EventService eventService;
 
     @Override
     public GreetingsResponse save(GreetingRequest payload) {
-        if (payload.guestName() == null || payload.guestName().isBlank()) {
-            throw new IllegalArgumentException("Nama tamu tidak boleh kosong");
-        }
+        Event event = eventService.getEventById(payload.eventId());
         String photoUrl = cloudinaryService.uploadImage(payload.photo());
         String audioUrl = cloudinaryService.uploadAudio(payload.audio());
         Greetings greeting = Greetings.builder()
                 .guestName(payload.guestName())
                 .photoUrl(photoUrl)
                 .audioUrl(audioUrl)
+                .event(event)
                 .build();
         return greetingRepository.save(greeting).toResponse();
     }
