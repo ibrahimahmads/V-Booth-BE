@@ -194,4 +194,9 @@ public class EventServiceImpl implements EventService {
     public Boolean isEventNameExist(String eventName) {
         return eventRepository.existsByEventName(eventName);
     }
+
+    @Override
+    public Event getEventByIdForUpdate(UUID id) {
+        return eventRepository.findByIdForUpdate(id).orElseThrow(()-> new RuntimeException("Event tidak ditemukan"));
+    }
 }

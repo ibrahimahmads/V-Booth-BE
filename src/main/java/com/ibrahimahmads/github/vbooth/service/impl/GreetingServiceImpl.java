@@ -10,11 +10,13 @@ import com.ibrahimahmads.github.vbooth.repository.GreetingRepository;
 import com.ibrahimahmads.github.vbooth.service.CloudinaryService;
 import com.ibrahimahmads.github.vbooth.service.EventService;
 import com.ibrahimahmads.github.vbooth.service.GreetingService;
+import com.ibrahimahmads.github.vbooth.utils.enums.EventStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,28 +31,43 @@ public class GreetingServiceImpl implements GreetingService {
     private final GreetingRepository greetingRepository;
     private final CloudinaryService cloudinaryService;
     private final EventService eventService;
+    private final TransactionTemplate tx;
 
     @Value("${vbooth.event-demo-name}")
     private String eventDemoName;
 
     @Override
     public GreetingsResponse save(GreetingRequest payload) {
-        Event event = eventService.getEventById(payload.eventId());
-        if(event.getEventName().equals(eventDemoName)){
-            throw new IllegalArgumentException("Event demo tidak dapat membuat ucapan");
-        }
-        if(event.getNumberOfGreetings() + 1 > event.getPaket().getMaxGreetings()){
-            throw new IllegalArgumentException("Jumlah ucapan melebihi batas maksimum");
-        }
+        Event preview = eventService.getEventById(payload.eventId());
+        validateEvent(preview);
+
         String photoUrl = cloudinaryService.uploadImage(payload.photo());
-        String audioUrl = cloudinaryService.uploadAudio(payload.audio());
-        Greetings greeting = Greetings.builder()
-                .guestName(payload.guestName())
-                .photoUrl(photoUrl)
-                .audioUrl(audioUrl)
-                .event(event)
-                .build();
-        return greetingRepository.save(greeting).toResponse();
+        String audioUrl;
+        try {
+            audioUrl = cloudinaryService.uploadAudio(payload.audio());
+        } catch (RuntimeException e) {
+            cloudinaryService.deleteFile(photoUrl, "image");
+            throw e;
+        }
+        try {
+            return tx.execute(status -> {
+                Event event = eventService.getEventByIdForUpdate(payload.eventId());
+                validateEvent(event); // cek ulang, data bisa berubah selama upload
+
+                Greetings greeting = Greetings.builder()
+                        .guestName(payload.guestName().trim())
+                        .photoUrl(photoUrl)
+                        .audioUrl(audioUrl)
+                        .event(event)
+                        .build();
+                return greetingRepository.save(greeting).toResponse();
+            });
+        } catch (RuntimeException e) {
+            // Kuota penuh / gagal simpan: buang file yang sudah terunggah
+            cloudinaryService.deleteFile(photoUrl, "image");
+            cloudinaryService.deleteFile(audioUrl, "video");
+            throw e;
+        }
     }
 
     @Override
@@ -131,5 +148,17 @@ public class GreetingServiceImpl implements GreetingService {
                 .inputStream(inputStream)
                 .headers(headers)
                 .build();
+    }
+
+    private void validateEvent(Event event) {
+        if (event.getEventName().equals(eventDemoName)) {
+            throw new IllegalArgumentException("Event demo tidak dapat membuat ucapan");
+        }
+        if (event.getEventStatus() != EventStatus.ACTIVE) {
+            throw new IllegalArgumentException("Acara tidak aktif");
+        }
+        if (event.getNumberOfGreetings() + 1 > event.getPaket().getMaxGreetings()) {
+            throw new IllegalArgumentException("Jumlah ucapan melebihi batas maksimum");
+        }
     }
 }

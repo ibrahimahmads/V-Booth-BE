@@ -24,4 +24,5 @@ public interface EventService {
     void eventStatusRefresh(Event event);
     Optional<EventResponse> getEventBySlug(String slug);
     Boolean isEventNameExist(String eventName);
+    Event getEventByIdForUpdate(UUID id);
 }

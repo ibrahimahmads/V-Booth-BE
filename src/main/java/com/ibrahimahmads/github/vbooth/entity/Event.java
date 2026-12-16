@@ -72,7 +72,7 @@ public class Event extends BaseCreatedEntity {
                 .eventType(eventTypes)
                 .numberOfFrames(numberOfFrames == null? 0 : numberOfFrames)
                 .numberOfGreetings(numberOfGreetings == null? 0 : numberOfGreetings)
-                .eventDate(eventDate.toString())
+                .eventDate(eventDate != null ? eventDate.toString() : null)
                 .eventStartTime(DateUtil.formatTime(eventStartTime))
                 .eventEndTime(DateUtil.formatTime(eventEndTime))
                 .paket(EventResponse.PaketInfo.builder()

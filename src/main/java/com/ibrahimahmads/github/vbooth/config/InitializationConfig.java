@@ -6,7 +6,6 @@ import com.ibrahimahmads.github.vbooth.entity.Paket;
 import com.ibrahimahmads.github.vbooth.repository.PaketRepository;
 import com.ibrahimahmads.github.vbooth.service.AccountService;
 import com.ibrahimahmads.github.vbooth.service.EventService;
-import com.ibrahimahmads.github.vbooth.service.PaketService;
 import com.ibrahimahmads.github.vbooth.utils.enums.EventStatus;
 import com.ibrahimahmads.github.vbooth.utils.enums.Roles;
 import jakarta.annotation.PostConstruct;
@@ -115,6 +114,7 @@ public class InitializationConfig {
                     .slug(eventDemoName)
                     .eventStatus(EventStatus.ACTIVE)
                     .eventDescription("Event demo untuk mencoba aplikasi VBooth")
+                    .paket(paketRepository.findByName("Enterprise").orElseThrow())
                     .build();
             eventService.save(event);
         }
