@@ -90,7 +90,7 @@ public class EventServiceImpl implements EventService {
         boolean isEventNameDemo = payload.eventName().equalsIgnoreCase(eventDemoName);
 
         if(isEventNameDemo){
-            throw new IllegalArgumentException("Nama event tidak boleh sama dengan nama demo");
+            throw new IllegalArgumentException("Nama event tidak boleh sama dengan nama 'demo'");
         }
 
         if (event.getEventStatus() == EventStatus.COMPLETED || event.getEventStatus() == EventStatus.CANCELLED) {

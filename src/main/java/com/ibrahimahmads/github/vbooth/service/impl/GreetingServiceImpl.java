@@ -1,6 +1,7 @@
 package com.ibrahimahmads.github.vbooth.service.impl;
 
 import com.ibrahimahmads.github.vbooth.dto.request.GreetingRequest;
+import com.ibrahimahmads.github.vbooth.dto.request.GreetingUpdateRequest;
 import com.ibrahimahmads.github.vbooth.dto.response.DownloadPhotoResponse;
 import com.ibrahimahmads.github.vbooth.dto.response.GreetingsResponse;
 import com.ibrahimahmads.github.vbooth.entity.Event;
@@ -53,34 +54,49 @@ public class GreetingServiceImpl implements GreetingService {
     }
 
     @Override
-    public GreetingsResponse getById(UUID id) {
-        return greetingRepository.findByid(id).toResponse();
+    public GreetingsResponse getResponseById(UUID id) {
+        return getGreetingById(id).toResponse();
+    }
+
+    @Override
+    public Greetings getGreetingById(UUID id) {
+        return greetingRepository.findById(id).orElseThrow(() -> new RuntimeException("Greeting tidak ditemukan dengan ID: " + id));
     }
 
     @Override
     @Transactional
-    public GreetingsResponse update(UUID id,GreetingRequest payload) {
-        Greetings greeting = greetingRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Greeting tidak ditemukan dengan ID: " + id));
-
-        if (payload.guestName() != null && !payload.guestName().isBlank()) {
-            greeting.setGuestName(payload.guestName());
+    public GreetingsResponse update(UUID id, GreetingUpdateRequest payload) {
+        Greetings greeting = getGreetingById(id);
+        if(greeting.getEvent().getEventName().equals(eventDemoName)){
+            throw new IllegalArgumentException("Event demo tidak dapat update ucapan");
         }
 
-        if (payload.photo() != null && !payload.photo().isEmpty()) {
-            cloudinaryService.deleteFile(greeting.getPhotoUrl(), "image");
-            String newPhotoUrl = cloudinaryService.uploadImage(payload.photo());
-            greeting.setPhotoUrl(newPhotoUrl);
+        String oldPhotoUrl = greeting.getPhotoUrl();
+        String oldAudioUrl = greeting.getAudioUrl();
+        String newPhotoUrl = null;
+        String newAudioUrl = null;
+
+        try {
+            if (payload.hasPhoto()) {
+                newPhotoUrl = cloudinaryService.uploadImage(payload.photo());
+                greeting.setPhotoUrl(newPhotoUrl);
+            }
+            if (payload.hasAudio()) {
+                newAudioUrl = cloudinaryService.uploadAudio(payload.audio());
+                greeting.setAudioUrl(newAudioUrl);
+            }
+            greeting.setGuestName(payload.guestName().trim());
+            greetingRepository.saveAndFlush(greeting);
+        } catch (RuntimeException e) {
+            // Gagal di tengah jalan: buang file baru yang sudah terlanjur terunggah
+            if (newPhotoUrl != null) cloudinaryService.deleteFile(newPhotoUrl, "image");
+            if (newAudioUrl != null) cloudinaryService.deleteFile(newAudioUrl, "video");
+            throw e;
         }
 
-        if (payload.audio() != null && !payload.audio().isEmpty()) {
-            cloudinaryService.deleteFile(greeting.getAudioUrl(), "video");
-            String newAudioUrl = cloudinaryService.uploadAudio(payload.audio());
-            greeting.setAudioUrl(newAudioUrl);
-        }
-
-        Greetings updatedGreeting = greetingRepository.save(greeting);
-        return updatedGreeting.toResponse();
+        if (newPhotoUrl != null) cloudinaryService.deleteFile(oldPhotoUrl, "image");
+        if (newAudioUrl != null) cloudinaryService.deleteFile(oldAudioUrl, "video");
+        return greeting.toResponse();
     }
 
     @Override
@@ -104,7 +120,7 @@ public class GreetingServiceImpl implements GreetingService {
 
     @Override
     public DownloadPhotoResponse downloadPhoto(UUID id) throws IOException {
-        GreetingsResponse greeting = getById(id);
+        GreetingsResponse greeting = getResponseById(id);
         String hdCloudinaryUrl = greeting.getPhotoUrl().replace("/upload/", "/upload/q_100,f_png/");
         URL url = URI.create(hdCloudinaryUrl).toURL();
         InputStream inputStream = url.openStream();
