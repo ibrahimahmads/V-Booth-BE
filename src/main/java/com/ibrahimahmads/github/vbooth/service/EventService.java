@@ -23,4 +23,5 @@ public interface EventService {
     EventResponse save(Event event);
     void eventStatusRefresh(Event event);
     Optional<EventResponse> getEventBySlug(String slug);
+    Boolean isEventNameExist(String eventName);
 }

@@ -1,10 +1,13 @@
 package com.ibrahimahmads.github.vbooth.config;
 
 import com.ibrahimahmads.github.vbooth.entity.Account;
+import com.ibrahimahmads.github.vbooth.entity.Event;
 import com.ibrahimahmads.github.vbooth.entity.Paket;
 import com.ibrahimahmads.github.vbooth.repository.PaketRepository;
 import com.ibrahimahmads.github.vbooth.service.AccountService;
+import com.ibrahimahmads.github.vbooth.service.EventService;
 import com.ibrahimahmads.github.vbooth.service.PaketService;
+import com.ibrahimahmads.github.vbooth.utils.enums.EventStatus;
 import com.ibrahimahmads.github.vbooth.utils.enums.Roles;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +23,7 @@ import java.util.TimeZone;
 public class InitializationConfig {
     private final PaketRepository paketRepository;
     private final AccountService accountService;
+    private final EventService eventService;
     private final PasswordEncoder passwordEncoder;
 
     @Value("${vbooth.admin.password}")
@@ -28,12 +32,15 @@ public class InitializationConfig {
     private String emailAdmin;
     @Value("${vbooth.admin.username}")
     private String usernameAdmin;
+    @Value("${vbooth.event-demo-name}")
+    private String eventDemoName;
 
     @PostConstruct
     public void init(){
         initTimezone();
         initPaket();
         initAdmin();
+        initDemoEvent();
     }
 
     void initTimezone(){
@@ -96,6 +103,20 @@ public class InitializationConfig {
                     .email(emailAdmin)
                     .build();
             accountService.save(account);
+        }
+    }
+
+    void initDemoEvent(){
+        if(!eventService.isEventNameExist(eventDemoName)){
+            Account admin = accountService.getAccountByEmailOrUsername(emailAdmin);
+            Event event = Event.builder()
+                    .eventName(eventDemoName)
+                    .account(admin)
+                    .slug(eventDemoName)
+                    .eventStatus(EventStatus.ACTIVE)
+                    .eventDescription("Event demo untuk mencoba aplikasi VBooth")
+                    .build();
+            eventService.save(event);
         }
     }
 }

@@ -13,6 +13,7 @@ import com.ibrahimahmads.github.vbooth.specification.EventAdminSpecification;
 import com.ibrahimahmads.github.vbooth.specification.EventUserSpecification;
 import com.ibrahimahmads.github.vbooth.utils.enums.EventStatus;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -29,6 +30,9 @@ import java.util.UUID;
 public class EventServiceImpl implements EventService {
     private final EventRepository eventRepository;
     private final AccountService accountService;
+
+    @Value("${vbooth.event-demo-name}")
+    private String eventDemoName;
 
     @Override
     public EventResponse save(UUID accountId, EventCreateRequest payload) {
@@ -83,6 +87,11 @@ public class EventServiceImpl implements EventService {
     @Transactional
     public EventResponse update(UUID accountId, UUID id, EventUpdateRequest payload) {
         Event event = eventRepository.findByIdAndAccount_Id(id,accountId).orElseThrow(()-> new RuntimeException("Event tidak ditemukan"));
+        boolean isEventNameDemo = payload.eventName().equalsIgnoreCase(eventDemoName);
+
+        if(isEventNameDemo){
+            throw new IllegalArgumentException("Nama event tidak boleh sama dengan nama demo");
+        }
 
         if (event.getEventStatus() == EventStatus.COMPLETED || event.getEventStatus() == EventStatus.CANCELLED) {
             throw new IllegalStateException("Event yang sudah selesai atau dibatalkan tidak dapat diubah");
@@ -107,10 +116,15 @@ public class EventServiceImpl implements EventService {
         }
 
         String newSlug = payload.slug().toLowerCase().trim();
+        boolean isEventSlugDemo = newSlug.equalsIgnoreCase(eventDemoName);
         String currentSlug = event.getSlug();
         if (currentSlug == null || !currentSlug.equalsIgnoreCase(newSlug)) {
             if (isWithin48Hours) {
                 throw new IllegalStateException("Link event tidak dapat diubah saat mendekati hari H");
+            }
+
+            if (isEventSlugDemo) {
+                throw new IllegalArgumentException("Slug atau link event tidak boleh sama dengan nama demo");
             }
 
             if (eventRepository.existsBySlug(newSlug)) {
@@ -174,5 +188,10 @@ public class EventServiceImpl implements EventService {
     @Transactional(readOnly = true)
     public Optional<EventResponse> getEventBySlug(String slug) {
         return eventRepository.findBySlug(slug).map(Event::toResponse);
+    }
+
+    @Override
+    public Boolean isEventNameExist(String eventName) {
+        return eventRepository.existsByEventName(eventName);
     }
 }

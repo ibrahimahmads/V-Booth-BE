@@ -10,6 +10,7 @@ import com.ibrahimahmads.github.vbooth.service.CloudinaryService;
 import com.ibrahimahmads.github.vbooth.service.EventService;
 import com.ibrahimahmads.github.vbooth.service.GreetingService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,9 +29,18 @@ public class GreetingServiceImpl implements GreetingService {
     private final CloudinaryService cloudinaryService;
     private final EventService eventService;
 
+    @Value("${vbooth.event-demo-name}")
+    private String eventDemoName;
+
     @Override
     public GreetingsResponse save(GreetingRequest payload) {
         Event event = eventService.getEventById(payload.eventId());
+        if(event.getEventName().equals(eventDemoName)){
+            throw new IllegalArgumentException("Event demo tidak dapat membuat ucapan");
+        }
+        if(event.getNumberOfGreetings() + 1 > event.getPaket().getMaxGreetings()){
+            throw new IllegalArgumentException("Jumlah ucapan melebihi batas maksimum");
+        }
         String photoUrl = cloudinaryService.uploadImage(payload.photo());
         String audioUrl = cloudinaryService.uploadAudio(payload.audio());
         Greetings greeting = Greetings.builder()
