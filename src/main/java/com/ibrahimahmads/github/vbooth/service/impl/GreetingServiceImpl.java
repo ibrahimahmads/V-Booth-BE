@@ -6,6 +6,8 @@ import com.ibrahimahmads.github.vbooth.dto.response.DownloadPhotoResponse;
 import com.ibrahimahmads.github.vbooth.dto.response.GreetingsResponse;
 import com.ibrahimahmads.github.vbooth.entity.Event;
 import com.ibrahimahmads.github.vbooth.entity.Greetings;
+import com.ibrahimahmads.github.vbooth.exception.custom.BusinessRuleException;
+import com.ibrahimahmads.github.vbooth.exception.custom.DataNotFoundException;
 import com.ibrahimahmads.github.vbooth.repository.GreetingRepository;
 import com.ibrahimahmads.github.vbooth.service.CloudinaryService;
 import com.ibrahimahmads.github.vbooth.service.EventService;
@@ -77,7 +79,7 @@ public class GreetingServiceImpl implements GreetingService {
 
     @Override
     public Greetings getGreetingById(UUID id) {
-        return greetingRepository.findById(id).orElseThrow(() -> new RuntimeException("Greeting tidak ditemukan dengan ID: " + id));
+        return greetingRepository.findById(id).orElseThrow(() -> new DataNotFoundException("Greeting tidak ditemukan dengan ID: " + id));
     }
 
     @Override
@@ -85,7 +87,7 @@ public class GreetingServiceImpl implements GreetingService {
     public GreetingsResponse update(UUID id, GreetingUpdateRequest payload) {
         Greetings greeting = getGreetingById(id);
         if(greeting.getEvent().getEventName().equals(eventDemoName)){
-            throw new IllegalArgumentException("Event demo tidak dapat update ucapan");
+            throw new BusinessRuleException("Event demo tidak dapat update ucapan");
         }
 
         String oldPhotoUrl = greeting.getPhotoUrl();
@@ -152,13 +154,13 @@ public class GreetingServiceImpl implements GreetingService {
 
     private void validateEvent(Event event) {
         if (event.getEventName().equals(eventDemoName)) {
-            throw new IllegalArgumentException("Event demo tidak dapat membuat ucapan");
+            throw new BusinessRuleException("Event demo tidak dapat membuat ucapan");
         }
         if (event.getEventStatus() != EventStatus.ACTIVE) {
-            throw new IllegalArgumentException("Acara tidak aktif");
+            throw new BusinessRuleException("Acara tidak aktif");
         }
         if (event.getNumberOfGreetings() + 1 > event.getPaket().getMaxGreetings()) {
-            throw new IllegalArgumentException("Jumlah ucapan melebihi batas maksimum");
+            throw new BusinessRuleException("Jumlah ucapan melebihi batas maksimum");
         }
     }
 }

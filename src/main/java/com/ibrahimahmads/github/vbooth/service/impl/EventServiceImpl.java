@@ -6,6 +6,9 @@ import com.ibrahimahmads.github.vbooth.dto.request.EventUserSeach;
 import com.ibrahimahmads.github.vbooth.dto.response.EventResponse;
 import com.ibrahimahmads.github.vbooth.entity.Account;
 import com.ibrahimahmads.github.vbooth.entity.Event;
+import com.ibrahimahmads.github.vbooth.exception.custom.BusinessRuleException;
+import com.ibrahimahmads.github.vbooth.exception.custom.DataAlreadyExistException;
+import com.ibrahimahmads.github.vbooth.exception.custom.DataNotFoundException;
 import com.ibrahimahmads.github.vbooth.repository.EventRepository;
 import com.ibrahimahmads.github.vbooth.service.AccountService;
 import com.ibrahimahmads.github.vbooth.service.EventService;
@@ -40,12 +43,12 @@ public class EventServiceImpl implements EventService {
 
         if (payload.eventStartTime() != null && payload.eventEndTime() != null) {
             if (!payload.eventStartTime().isBefore(payload.eventEndTime())) {
-                throw new IllegalArgumentException("Waktu mulai acara harus lebih awal dari waktu selesai");
+                throw new BusinessRuleException("Waktu mulai acara harus lebih awal dari waktu selesai");
             }
         }
 
         if (eventRepository.existsBySlug(payload.slug().toLowerCase().trim())) {
-            throw new RuntimeException("Slug atau link event sudah digunakan, silakan pilih link lain");
+            throw new DataAlreadyExistException("Slug atau link event sudah digunakan, silakan pilih link lain");
         }
 
         Event event = Event.builder()
@@ -69,7 +72,7 @@ public class EventServiceImpl implements EventService {
 
     @Override
     public EventResponse getEventMeById(UUID id, UUID accountId) {
-        Event event = eventRepository.findByIdAndAccount_Id(id,accountId).orElseThrow(()-> new RuntimeException("Event tidak ditemukan"));
+        Event event = eventRepository.findByIdAndAccount_Id(id,accountId).orElseThrow(()-> new DataNotFoundException("Event tidak ditemukan"));
         return event.toResponse();
     }
 
@@ -80,21 +83,21 @@ public class EventServiceImpl implements EventService {
 
     @Override
     public Event getEventById(UUID id) {
-        return eventRepository.findByid(id).orElseThrow(()-> new RuntimeException("Event tidak ditemukan"));
+        return eventRepository.findByid(id).orElseThrow(()-> new DataNotFoundException("Event tidak ditemukan"));
     }
 
     @Override
     @Transactional
     public EventResponse update(UUID accountId, UUID id, EventUpdateRequest payload) {
-        Event event = eventRepository.findByIdAndAccount_Id(id,accountId).orElseThrow(()-> new RuntimeException("Event tidak ditemukan"));
+        Event event = eventRepository.findByIdAndAccount_Id(id,accountId).orElseThrow(()-> new DataNotFoundException("Event tidak ditemukan"));
         boolean isEventNameDemo = payload.eventName().equalsIgnoreCase(eventDemoName);
 
         if(isEventNameDemo){
-            throw new IllegalArgumentException("Nama event tidak boleh sama dengan nama 'demo'");
+            throw new BusinessRuleException("Nama event tidak boleh sama dengan nama 'demo'");
         }
 
         if (event.getEventStatus() == EventStatus.COMPLETED || event.getEventStatus() == EventStatus.CANCELLED) {
-            throw new IllegalStateException("Event yang sudah selesai atau dibatalkan tidak dapat diubah");
+            throw new BusinessRuleException("Event yang sudah selesai atau dibatalkan tidak dapat diubah");
         }
 
         LocalDate currentDate = event.getEventDate();
@@ -106,12 +109,12 @@ public class EventServiceImpl implements EventService {
                 (payload.eventEndTime() != null && !payload.eventEndTime().equals(event.getEventEndTime()));
 
         if (isWithin48Hours && (isDateChanged || isTimeChanged)) {
-            throw new IllegalStateException("Event tidak dapat diubah saat H-2 atau pada hari acara berlangsung");
+            throw new BusinessRuleException("Event tidak dapat diubah saat H-2 atau pada hari acara berlangsung");
         }
 
         if (payload.eventStartTime() != null && payload.eventEndTime() != null) {
             if (!payload.eventStartTime().isBefore(payload.eventEndTime())) {
-                throw new IllegalArgumentException("Waktu mulai acara harus lebih awal dari waktu selesai");
+                throw new BusinessRuleException("Waktu mulai acara harus lebih awal dari waktu selesai");
             }
         }
 
@@ -120,15 +123,15 @@ public class EventServiceImpl implements EventService {
         String currentSlug = event.getSlug();
         if (currentSlug == null || !currentSlug.equalsIgnoreCase(newSlug)) {
             if (isWithin48Hours) {
-                throw new IllegalStateException("Link event tidak dapat diubah saat mendekati hari H");
+                throw new BusinessRuleException("Link event tidak dapat diubah saat mendekati hari H");
             }
 
             if (isEventSlugDemo) {
-                throw new IllegalArgumentException("Slug atau link event tidak boleh sama dengan nama demo");
+                throw new BusinessRuleException("Slug atau link event tidak boleh sama dengan nama demo");
             }
 
             if (eventRepository.existsBySlug(newSlug)) {
-                throw new RuntimeException("Slug atau link event sudah digunakan, silakan pilih link lain");
+                throw new DataAlreadyExistException("Slug atau link event sudah digunakan, silakan pilih link lain");
             }
             event.setSlug(newSlug);
         }
@@ -147,14 +150,14 @@ public class EventServiceImpl implements EventService {
 
     @Override
     public void delete(UUID id, UUID accountId) {
-        Event event = eventRepository.findByIdAndAccount_Id(id,accountId).orElseThrow(()-> new RuntimeException("Event tidak ditemukan"));
+        Event event = eventRepository.findByIdAndAccount_Id(id,accountId).orElseThrow(()-> new DataNotFoundException("Event tidak ditemukan"));
         List<EventStatus> deletableStatuses = List.of(
                 EventStatus.DRAFT,
                 EventStatus.CANCELLED
         );
 
         if (!deletableStatuses.contains(event.getEventStatus())) {
-            throw new IllegalStateException("Event yang sudah aktif atau selesai tidak dapat dihapus. Anda hanya dapat mengarsipkannya.");
+            throw new BusinessRuleException("Event yang sudah aktif atau selesai tidak dapat dihapus. Anda hanya dapat mengarsipkannya.");
         }
         eventRepository.delete(event);
     }
@@ -197,6 +200,6 @@ public class EventServiceImpl implements EventService {
 
     @Override
     public Event getEventByIdForUpdate(UUID id) {
-        return eventRepository.findByIdForUpdate(id).orElseThrow(()-> new RuntimeException("Event tidak ditemukan"));
+        return eventRepository.findByIdForUpdate(id).orElseThrow(()-> new DataNotFoundException("Event tidak ditemukan"));
     }
 }
