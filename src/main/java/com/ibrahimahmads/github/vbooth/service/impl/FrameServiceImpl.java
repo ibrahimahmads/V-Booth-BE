@@ -6,6 +6,8 @@ import com.ibrahimahmads.github.vbooth.dto.request.FrameRequest;
 import com.ibrahimahmads.github.vbooth.dto.response.FrameResponse;
 import com.ibrahimahmads.github.vbooth.entity.Event;
 import com.ibrahimahmads.github.vbooth.entity.Frame;
+import com.ibrahimahmads.github.vbooth.exception.custom.BusinessRuleException;
+import com.ibrahimahmads.github.vbooth.exception.custom.DataNotFoundException;
 import com.ibrahimahmads.github.vbooth.repository.FrameRepository;
 import com.ibrahimahmads.github.vbooth.service.CloudinaryService;
 import com.ibrahimahmads.github.vbooth.service.EventService;
@@ -32,7 +34,7 @@ public class FrameServiceImpl implements FrameService {
     public FrameResponse saveFrame(FrameRequest payload) {
         Event event = eventService.getEventById(payload.eventId());
         if(event.getNumberOfFrames() + 1 > event.getPaket().getMaxFrame()){
-            throw new IllegalArgumentException("Jumlah frame melebihi batas maksimum");
+            throw new BusinessRuleException("Jumlah frame melebihi batas maksimum");
         }
         String overlay = cloudinaryService.uploadImageFrame(payload.overlay());
         try {
@@ -55,7 +57,7 @@ public class FrameServiceImpl implements FrameService {
     public List<FrameResponse> saveBatchFrames(BatchFrameRequest payload) {
         Event event = eventService.getEventById(payload.eventId());
         if(event.getNumberOfFrames() + payload.frames().size() > event.getPaket().getMaxFrame()){
-            throw new IllegalArgumentException("Jumlah frame melebihi batas maksimum");
+            throw new BusinessRuleException("Jumlah frame melebihi batas maksimum");
         }
         List<String> uploadedUrls = new ArrayList<>();
         try {
@@ -63,7 +65,7 @@ public class FrameServiceImpl implements FrameService {
 
             for (BatchFrameRequest.FrameItem item : payload.frames()) {
                 if (item.overlay().isEmpty()) {
-                    throw new IllegalArgumentException(
+                    throw new BusinessRuleException(
                             "Overlay tidak boleh kosong untuk tema: " + item.nameTheme());
                 }
 
@@ -102,7 +104,7 @@ public class FrameServiceImpl implements FrameService {
 
     @Override
     public Frame getFrameById(UUID id) {
-        return frameRepository.findById(id).orElseThrow(()-> new RuntimeException("Frame tidak ditemukan"));
+        return frameRepository.findById(id).orElseThrow(()-> new DataNotFoundException("Frame tidak ditemukan"));
     }
 
     @Override

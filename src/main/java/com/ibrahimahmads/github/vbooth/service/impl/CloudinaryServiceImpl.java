@@ -2,36 +2,30 @@ package com.ibrahimahmads.github.vbooth.service.impl;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
+import com.ibrahimahmads.github.vbooth.exception.custom.BusinessRuleException;
 import com.ibrahimahmads.github.vbooth.service.CloudinaryService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CloudinaryServiceImpl implements CloudinaryService {
     private final Cloudinary cloudinary;
     @Override
     public String uploadImage(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("File gambar tidak boleh kosong");
-        }
-
         if (!Objects.requireNonNull(file.getContentType()).startsWith("image/")){
-            throw new IllegalArgumentException("File harus berupa gambar!");
+            throw new BusinessRuleException("File harus berupa gambar!");
         }
         try{
-            Map result = cloudinary.uploader().upload(
-                    file.getBytes(),
-                    ObjectUtils.asMap(
-                            "folder", "grettings-photos",
-                            "public_id", UUID.randomUUID().toString()
-                    )
-            );
+            Map<String,Object> result = upload(file,"grettings-photos", "image");
             return result.get("secure_url").toString();
         }catch (Exception e){
             throw new RuntimeException(e);
@@ -40,21 +34,11 @@ public class CloudinaryServiceImpl implements CloudinaryService {
 
     @Override
     public String uploadImageFrame(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("File gambar tidak boleh kosong");
-        }
-
         if (!Objects.requireNonNull(file.getContentType()).startsWith("image/")){
-            throw new IllegalArgumentException("File harus berupa gambar!");
+            throw new BusinessRuleException("File harus berupa gambar!");
         }
         try{
-            Map result = cloudinary.uploader().upload(
-                    file.getBytes(),
-                    ObjectUtils.asMap(
-                            "folder", "overlay-photos",
-                            "public_id", UUID.randomUUID().toString()
-                    )
-            );
+            Map<String, Object> result = upload(file, "overlay-photos", "image");
             return result.get("secure_url").toString();
         }catch (Exception e){
             throw new RuntimeException(e);
@@ -63,24 +47,13 @@ public class CloudinaryServiceImpl implements CloudinaryService {
 
     @Override
     public String uploadAudio(MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("File audio tidak boleh kosong");
-        }
-
         String contentType = file.getContentType();
         if (contentType == null || !contentType.startsWith("audio/")) {
-            throw new IllegalArgumentException("File harus berupa audio!");
+            throw new BusinessRuleException("File harus berupa audio!");
         }
 
         try {
-            Map result = cloudinary.uploader().upload(
-                    file.getBytes(),
-                    ObjectUtils.asMap(
-                            "folder", "greetings-audios",
-                            "public_id", UUID.randomUUID().toString(),
-                            "resource_type", "video"
-                    )
-            );
+            Map<String, Object> result = upload(file,"greetings-audios","video");
             return result.get("secure_url").toString();
         } catch (Exception e) {
             throw new RuntimeException("Gagal mengunggah audio ke Cloudinary: " + e.getMessage(), e);
@@ -90,7 +63,7 @@ public class CloudinaryServiceImpl implements CloudinaryService {
     @Override
     public void deleteFile(String fileUrl, String resourceType) {
         if (fileUrl == null || fileUrl.isBlank()) {
-            return;
+            throw new BusinessRuleException("URL file tidak valid");
         }
 
         try {
@@ -102,7 +75,7 @@ public class CloudinaryServiceImpl implements CloudinaryService {
                 ));
             }
         } catch (Exception e) {
-            System.err.println("Gagal menghapus file lama dari Cloudinary: " + e.getMessage());
+            log.warn("Gagal menghapus file lama dari Cloudinary: {}", e.getMessage());
         }
     }
 
@@ -125,7 +98,18 @@ public class CloudinaryServiceImpl implements CloudinaryService {
 
             return pathAfterUpload;
         } catch (Exception e) {
+            log.warn("Gagal mengambil public_id dari URL: {}", e.getMessage());
             return null;
         }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private Map<String, Object> upload(MultipartFile file, String folder, String resourceType) throws IOException {
+        Map options = ObjectUtils.asMap(
+                "folder", folder,
+                "public_id", UUID.randomUUID().toString(),
+                "resource_type", resourceType
+        );
+        return (Map<String, Object>) cloudinary.uploader().upload(file.getBytes(), options);
     }
 }
