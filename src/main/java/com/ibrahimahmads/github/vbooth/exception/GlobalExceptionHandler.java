@@ -57,9 +57,10 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.CONTENT_TOO_LARGE, "FILE_TOO_LARGE", "Ukuran file terlalu besar");
     }
 
-    @ExceptionHandler(FileStorageException.class)
-    ResponseEntity<ErrorResponse> storage(FileStorageException ex) {
-        return build(HttpStatus.BAD_GATEWAY, "STORAGE_ERROR", ex.getMessage());
+    @ExceptionHandler(ExternalServiceException.class)
+    ResponseEntity<ErrorResponse> external(ExternalServiceException ex) {
+        log.error("Layanan eksternal gagal", ex);
+        return build(HttpStatus.BAD_GATEWAY, "EXTERNAL_SERVICE_ERROR", ex.getMessage());
     }
 
     @Override

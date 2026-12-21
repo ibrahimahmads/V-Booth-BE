@@ -8,6 +8,10 @@ import com.ibrahimahmads.github.vbooth.dto.response.QrisPaymentResponse;
 import com.ibrahimahmads.github.vbooth.entity.Account;
 import com.ibrahimahmads.github.vbooth.entity.Orders;
 import com.ibrahimahmads.github.vbooth.entity.Paket;
+import com.ibrahimahmads.github.vbooth.exception.custom.BusinessRuleException;
+import com.ibrahimahmads.github.vbooth.exception.custom.DataAlreadyExistException;
+import com.ibrahimahmads.github.vbooth.exception.custom.DataNotFoundException;
+import com.ibrahimahmads.github.vbooth.exception.custom.ExternalServiceException;
 import com.ibrahimahmads.github.vbooth.gateway.PaymentGateway;
 import com.ibrahimahmads.github.vbooth.repository.OrderRepository;
 import com.ibrahimahmads.github.vbooth.service.AccountService;
@@ -18,15 +22,12 @@ import com.ibrahimahmads.github.vbooth.specification.OrderUserSpecification;
 import com.ibrahimahmads.github.vbooth.utils.enums.OrderStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -43,7 +44,6 @@ public class OrderServiceImpl implements OrderService {
     private final PaketService paketService;
     private final PaymentGateway paymentGateway;
     private final PaymentNotificationService paymentNotificationService;
-    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     public CheckoutResponse createOrderByQris(UUID accountId, UUID paketId) {
@@ -57,19 +57,17 @@ public class OrderServiceImpl implements OrderService {
 
             OrderStatus resolved = resolveStaleOrder(old);
             if (resolved == OrderStatus.PAID) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Pembayaran sebelumnya sudah diterima");
+                throw new DataAlreadyExistException("Pembayaran sebelumnya sudah diterima");
             }
             if (resolved == OrderStatus.PENDING) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Pembayaran sebelumnya sedang diverifikasi, coba lagi beberapa menit");
+                throw new DataAlreadyExistException("Pembayaran sebelumnya sedang diverifikasi, coba lagi beberapa menit");
             }
 
         }
         Account account = accountService.getAccountEntityById(accountId);
         Paket paket = paketService.getById(paketId);
         if (paket.getPrice() == null || paket.getPrice() <= 0) {
-            throw new RuntimeException("Harga paket tidak valid");
+            throw new BusinessRuleException("Harga paket tidak valid");
         }
         String orderNumber = "VB-ORD-"+UUID.randomUUID();
         Orders order = Orders.builder()
@@ -88,7 +86,7 @@ public class OrderServiceImpl implements OrderService {
         }catch (Exception e){
             order.setStatus(OrderStatus.FAILED);
             orderRepository.save(order);
-            throw new RuntimeException("Gagal membuat order");
+            throw new ExternalServiceException("Gagal membuat pembayaran, silakan coba lagi",e);
         }
         Orders savedOrder = orderRepository.save(order);
 
@@ -98,23 +96,23 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public OrderDetailResponse getOrderById(UUID id) {
-        return orderRepository.findById(id).orElseThrow(()-> new RuntimeException("Order tidak ditemukan")).toDetailResponse();
+        return orderRepository.findById(id).orElseThrow(()-> new DataNotFoundException("Order tidak ditemukan")).toDetailResponse();
     }
 
     @Override
     @Transactional(readOnly = true)
     public OrderDetailResponse getOrderByIdAndAccountId(UUID id, UUID accountId) {
-        return orderRepository.findByIdAndAccountId(id,accountId).orElseThrow(()-> new RuntimeException("Order tidak ditemukan")).toDetailResponse();
+        return orderRepository.findByIdAndAccountId(id,accountId).orElseThrow(()-> new DataNotFoundException("Order tidak ditemukan")).toDetailResponse();
     }
 
     @Override
     public Orders getOrderByOrderNumber(String orderNumber) {
-        return orderRepository.findOrdersByOrderNumber(orderNumber).orElseThrow(()-> new RuntimeException("Order tidak ditemukan"));
+        return orderRepository.findOrdersByOrderNumber(orderNumber).orElseThrow(()-> new DataNotFoundException("Order tidak ditemukan"));
     }
 
     @Override
     public Orders getOrderByOrderNumberAndAccountId(String orderNumber, UUID accountId) {
-        return orderRepository.findByOrderNumberAndAccountId(orderNumber,accountId).orElseThrow(()-> new RuntimeException("Order tidak ditemukan"));
+        return orderRepository.findByOrderNumberAndAccountId(orderNumber,accountId).orElseThrow(()-> new DataNotFoundException("Order tidak ditemukan"));
     }
 
     @Override
