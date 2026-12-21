@@ -1,14 +1,15 @@
 package com.ibrahimahmads.github.vbooth.service.impl;
 
 import com.ibrahimahmads.github.vbooth.entity.Account;
+import com.ibrahimahmads.github.vbooth.exception.custom.AuthenticationFailedException;
 import com.ibrahimahmads.github.vbooth.service.AccountService;
 import com.ibrahimahmads.github.vbooth.service.GoogleAuthService;
 import com.ibrahimahmads.github.vbooth.utils.enums.Roles;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2Error;
@@ -20,13 +21,12 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class GoogleAuthServiceImpl implements GoogleAuthService {
     private final AccountService accountService;
     @Value("${spring.security.oauth2.client.registration.google.client-id}")
@@ -63,13 +63,16 @@ public class GoogleAuthServiceImpl implements GoogleAuthService {
         Jwt idToken = exchangeAndVerify(code);
 
         String googleId = idToken.getSubject();
-        String email = idToken.getClaimAsString("email").toLowerCase();
-        String name = idToken.getClaimAsString("name").toLowerCase();
+        String rawEmail = idToken.getClaimAsString("email");
         boolean emailVerified = Boolean.TRUE.equals(idToken.getClaimAsBoolean("email_verified"));
 
-        if (email == null || !emailVerified) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email Google belum terverifikasi");
+        if (rawEmail == null || !emailVerified) {
+            throw new AuthenticationFailedException("Email Google belum terverifikasi");
         }
+
+        String email = rawEmail.toLowerCase();
+        String rawName = idToken.getClaimAsString("name");
+        String name = rawName != null ? rawName : email.substring(0, email.indexOf('@'));
 
         return accountService.getAccountByGoogleId(googleId)
                 .orElseGet(() -> accountService.getAccountByEmail(email)
@@ -105,11 +108,12 @@ public class GoogleAuthServiceImpl implements GoogleAuthService {
 
             String idToken = res == null ? null : (String) res.get("id_token");
             if (idToken == null) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "ID token tidak ditemukan");
+                throw new AuthenticationFailedException("ID token tidak ditemukan");
             }
             return jwtDecoder.decode(idToken);
         } catch (RestClientException | JwtException e) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Login Google gagal");
+            log.warn("Login Google gagal: {}", e.getMessage());
+            throw new AuthenticationFailedException("Login Google gagal");
         }
     }
 }

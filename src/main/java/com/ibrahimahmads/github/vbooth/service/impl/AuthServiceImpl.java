@@ -5,6 +5,7 @@ import com.ibrahimahmads.github.vbooth.dto.request.GoogleAuthRequest;
 import com.ibrahimahmads.github.vbooth.dto.request.LoginRequest;
 import com.ibrahimahmads.github.vbooth.dto.response.LoginResponse;
 import com.ibrahimahmads.github.vbooth.entity.Account;
+import com.ibrahimahmads.github.vbooth.exception.custom.DataAlreadyExistException;
 import com.ibrahimahmads.github.vbooth.security.jwt.JwtUtil;
 import com.ibrahimahmads.github.vbooth.service.AccountService;
 import com.ibrahimahmads.github.vbooth.service.AuthService;
@@ -32,11 +33,11 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void createAccount(CreateAccountRequest payload) {
         if(accountService.isEmailExist(payload.email())){
-            throw new IllegalArgumentException("Email sudah terdaftar");
+            throw new DataAlreadyExistException("Email sudah terdaftar");
         }
 
         if(accountService.isUsernameExist(payload.username())){
-            throw new IllegalArgumentException("Username sudah terdaftar");
+            throw new DataAlreadyExistException("Username sudah terdaftar");
         }
 
         Account account = Account.builder()

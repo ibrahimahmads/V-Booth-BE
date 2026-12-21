@@ -1,6 +1,7 @@
 package com.ibrahimahmads.github.vbooth.exception;
 
 import com.ibrahimahmads.github.vbooth.dto.response.ErrorResponse;
+import com.ibrahimahmads.github.vbooth.exception.custom.AuthenticationFailedException;
 import com.ibrahimahmads.github.vbooth.exception.custom.BusinessRuleException;
 import com.ibrahimahmads.github.vbooth.exception.custom.DataAlreadyExistException;
 import com.ibrahimahmads.github.vbooth.exception.custom.DataNotFoundException;
@@ -47,6 +48,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<ErrorResponse> accessDenied() {
         return build(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "Anda tidak memiliki akses");
+    }
+
+    @ExceptionHandler(AuthenticationFailedException.class)
+    ResponseEntity<ErrorResponse> authFailed(AuthenticationFailedException ex) {
+        return build(HttpStatus.UNAUTHORIZED, "AUTH_FAILED", ex.getMessage());
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
