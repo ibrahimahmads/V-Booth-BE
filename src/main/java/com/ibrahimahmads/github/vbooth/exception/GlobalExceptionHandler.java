@@ -52,9 +52,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.UNAUTHORIZED, "AUTH_FAILED", ex.getMessage());
     }
 
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    ResponseEntity<ErrorResponse> tooLarge() {
-        return build(HttpStatus.CONTENT_TOO_LARGE, "FILE_TOO_LARGE", "Ukuran file terlalu besar");
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            @NonNull MaxUploadSizeExceededException ex, @NonNull HttpHeaders headers,
+            @NonNull HttpStatusCode status, @NonNull WebRequest request) {
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+                .body(ErrorResponse.of(413, "FILE_TOO_LARGE", "Ukuran file terlalu besar"));
     }
 
     @ExceptionHandler(ExternalServiceException.class)
