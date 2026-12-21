@@ -4,6 +4,8 @@ import com.ibrahimahmads.github.vbooth.dto.request.MidtransNotificationRequest;
 import com.ibrahimahmads.github.vbooth.dto.response.PaymentStatusResponse;
 import com.ibrahimahmads.github.vbooth.entity.Event;
 import com.ibrahimahmads.github.vbooth.entity.Orders;
+import com.ibrahimahmads.github.vbooth.exception.custom.BusinessRuleException;
+import com.ibrahimahmads.github.vbooth.exception.custom.DataNotFoundException;
 import com.ibrahimahmads.github.vbooth.gateway.PaymentGateway;
 import com.ibrahimahmads.github.vbooth.repository.OrderRepository;
 import com.ibrahimahmads.github.vbooth.service.EventService;
@@ -67,14 +69,14 @@ public class PaymentNotificationServiceImpl implements PaymentNotificationServic
         Optional<Orders> optional = orderRepository.findOrdersByOrderNumber(orderNumber);
         if (optional.isEmpty()) {
             log.warn("Status untuk order tidak dikenal: {}", orderNumber);
-            return;
+            throw new DataNotFoundException("Order tidak ditemukan");
         }
         Orders order = optional.get();
 
         if (!isAmountMatch(order, amount)) {
             log.error("Nominal tidak cocok untuk {}: order={}, midtrans={}",
                     order.getOrderNumber(), order.getAmount(), amount);
-            return;
+            throw new BusinessRuleException("Nominal tidak cocok");
         }
 
         OrderStatus before = order.getStatus();

@@ -2,6 +2,7 @@ package com.ibrahimahmads.github.vbooth.service.impl;
 
 import com.ibrahimahmads.github.vbooth.dto.request.PaketRequest;
 import com.ibrahimahmads.github.vbooth.entity.Paket;
+import com.ibrahimahmads.github.vbooth.exception.custom.DataNotFoundException;
 import com.ibrahimahmads.github.vbooth.repository.PaketRepository;
 import com.ibrahimahmads.github.vbooth.service.PaketService;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +32,7 @@ public class PaketServiceImpl implements PaketService {
 
     @Override
     public Paket getById(UUID id) {
-        return paketRepository.findById(id).orElseThrow(()-> new RuntimeException("Paket with id: "+id+" not found"));
+        return paketRepository.findById(id).orElseThrow(()-> new DataNotFoundException("Paket with id: "+id+" not found"));
     }
 
     @Override
