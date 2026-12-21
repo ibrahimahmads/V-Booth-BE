@@ -3,6 +3,7 @@ package com.ibrahimahmads.github.vbooth.service.impl;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import com.ibrahimahmads.github.vbooth.exception.custom.BusinessRuleException;
+import com.ibrahimahmads.github.vbooth.exception.custom.FileStorageException;
 import com.ibrahimahmads.github.vbooth.service.CloudinaryService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,8 +28,9 @@ public class CloudinaryServiceImpl implements CloudinaryService {
         try{
             Map<String,Object> result = upload(file,"grettings-photos", "image");
             return result.get("secure_url").toString();
-        }catch (Exception e){
-            throw new RuntimeException(e);
+        }catch (IOException e){
+            log.error("Gagal mengunggah Image ke Cloudinary: {}", e.getMessage());
+            throw new FileStorageException("Gagal mengunggah image ke Cloudinary, Silahkan coba lagi" );
         }
     }
 
@@ -40,8 +42,9 @@ public class CloudinaryServiceImpl implements CloudinaryService {
         try{
             Map<String, Object> result = upload(file, "overlay-photos", "image");
             return result.get("secure_url").toString();
-        }catch (Exception e){
-            throw new RuntimeException(e);
+        }catch (IOException e){
+            log.error("Gagal mengunggah Image Frame ke Cloudinary: {}", e.getMessage());
+            throw new FileStorageException("Gagal mengunggah image frame ke Cloudinary, Silahkan coba lagi" );
         }
     }
 
@@ -55,8 +58,9 @@ public class CloudinaryServiceImpl implements CloudinaryService {
         try {
             Map<String, Object> result = upload(file,"greetings-audios","video");
             return result.get("secure_url").toString();
-        } catch (Exception e) {
-            throw new RuntimeException("Gagal mengunggah audio ke Cloudinary: " + e.getMessage(), e);
+        } catch (IOException e) {
+            log.error("Gagal mengunggah audio ke Cloudinary: {}", e.getMessage());
+            throw new FileStorageException("Gagal mengunggah audio ke Cloudinary, Silahkan coba lagi" );
         }
     }
 

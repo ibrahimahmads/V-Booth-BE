@@ -1,10 +1,7 @@
 package com.ibrahimahmads.github.vbooth.exception;
 
 import com.ibrahimahmads.github.vbooth.dto.response.ErrorResponse;
-import com.ibrahimahmads.github.vbooth.exception.custom.AuthenticationFailedException;
-import com.ibrahimahmads.github.vbooth.exception.custom.BusinessRuleException;
-import com.ibrahimahmads.github.vbooth.exception.custom.DataAlreadyExistException;
-import com.ibrahimahmads.github.vbooth.exception.custom.DataNotFoundException;
+import com.ibrahimahmads.github.vbooth.exception.custom.*;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.http.*;
@@ -58,6 +55,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<ErrorResponse> tooLarge() {
         return build(HttpStatus.CONTENT_TOO_LARGE, "FILE_TOO_LARGE", "Ukuran file terlalu besar");
+    }
+
+    @ExceptionHandler(FileStorageException.class)
+    ResponseEntity<ErrorResponse> storage(FileStorageException ex) {
+        return build(HttpStatus.BAD_GATEWAY, "STORAGE_ERROR", ex.getMessage());
     }
 
     @Override
