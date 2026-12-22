@@ -38,6 +38,7 @@ public class JwtUtil {
 
     public String generateToken(Authentication authentication) {
         UserContext userContext = (UserContext) authentication.getPrincipal();
+        if(userContext == null) throw new NullPointerException("login first to access this resource");
         List<String> roles = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .toList();
