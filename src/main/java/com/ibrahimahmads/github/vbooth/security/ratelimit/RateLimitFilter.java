@@ -33,8 +33,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     // Semua aturan yang cocok diperiksa. Urutkan dari yang paling ketat.
     private static final List<Rule> RULES = List.of(
-            new Rule("auth",     Set.of("POST"),        "/api/v1/auth/",     10, Duration.ofMinutes(1)),
-            new Rule("greeting", Set.of("POST", "PUT"), "/api/v1/greeting",  20, Duration.ofMinutes(1)),
+            new Rule("auth-login",     Set.of("POST"),        "/api/v1/auth/login",     3, Duration.ofMinutes(1)),
+            new Rule("auth-register",     Set.of("POST"),        "/api/v1/auth/register",     5, Duration.ofMinutes(1)),
+            new Rule("auth-login-google",     Set.of("POST"),        "/api/v1/auth/google",     3, Duration.ofMinutes(1)),
+            new Rule("greeting", Set.of("POST", "PUT"), "/api/v1/greetings",  20, Duration.ofMinutes(1)),
             new Rule("global",   Set.of(),              "/api/",            200, Duration.ofMinutes(1))
     );
 
@@ -48,7 +50,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         String path = request.getServletPath();
         // Jangan batasi webhook Midtrans (sesuaikan path-nya) dan preflight CORS
         return "OPTIONS".equals(request.getMethod())
-                || path.startsWith("/api/v1/payment/notification");
+                || path.startsWith("/api/v1/payment/midtrans/notification");
     }
 
     @Override

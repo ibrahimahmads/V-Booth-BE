@@ -67,6 +67,9 @@ public class AccountServiceImpl implements AccountService {
     @Override
     public void setInitialPassword(UUID accountId,SetInitialPasswordRequest payload) {
         Account account = getAccountOrThrowById(accountId);
+        if(account.getPassword() != null){
+            throw new BusinessRuleException("Anda sudah memiliki password, silakan ganti password anda");
+        }
         account.setPassword(passwordEncoder.encode(payload.password()));
         accountRepository.save(account);
     }
