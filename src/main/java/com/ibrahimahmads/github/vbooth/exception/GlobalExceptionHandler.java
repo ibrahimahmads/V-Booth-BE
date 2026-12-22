@@ -52,6 +52,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.UNAUTHORIZED, "AUTH_FAILED", ex.getMessage());
     }
 
+    @ExceptionHandler(ForbiddenBussinessRuleException.class)
+    ResponseEntity<ErrorResponse> forbidden(ForbiddenBussinessRuleException ex) {
+        return build(HttpStatus.FORBIDDEN, "FORBIDDEN", ex.getMessage());
+    }
+
     @Override
     protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
             @NonNull MaxUploadSizeExceededException ex, @NonNull HttpHeaders headers,

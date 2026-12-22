@@ -8,11 +8,13 @@ import com.ibrahimahmads.github.vbooth.entity.Event;
 import com.ibrahimahmads.github.vbooth.entity.Greetings;
 import com.ibrahimahmads.github.vbooth.exception.custom.BusinessRuleException;
 import com.ibrahimahmads.github.vbooth.exception.custom.DataNotFoundException;
+import com.ibrahimahmads.github.vbooth.exception.custom.ForbiddenBussinessRuleException;
 import com.ibrahimahmads.github.vbooth.repository.GreetingRepository;
 import com.ibrahimahmads.github.vbooth.service.CloudinaryService;
 import com.ibrahimahmads.github.vbooth.service.EventService;
 import com.ibrahimahmads.github.vbooth.service.GreetingService;
 import com.ibrahimahmads.github.vbooth.utils.enums.EventStatus;
+import com.ibrahimahmads.github.vbooth.utils.helper.EditTokenUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -53,6 +55,7 @@ public class GreetingServiceImpl implements GreetingService {
         }
         try {
             return tx.execute(status -> {
+                String rawToken = EditTokenUtil.generate();
                 Event event = eventService.getEventByIdForUpdate(payload.eventId());
                 validateEvent(event); // cek ulang, data bisa berubah selama upload
 
@@ -60,9 +63,12 @@ public class GreetingServiceImpl implements GreetingService {
                         .guestName(payload.guestName().trim())
                         .photoUrl(photoUrl)
                         .audioUrl(audioUrl)
+                        .editTokenHash(EditTokenUtil.hash(rawToken))
                         .event(event)
                         .build();
-                return greetingRepository.save(greeting).toResponse();
+                return greetingRepository.save(greeting).toResponse().toBuilder()
+                        .editToken(rawToken)
+                        .build();
             });
         } catch (RuntimeException e) {
             // Kuota penuh / gagal simpan: buang file yang sudah terunggah
@@ -79,13 +85,22 @@ public class GreetingServiceImpl implements GreetingService {
 
     @Override
     public Greetings getGreetingById(UUID id) {
-        return greetingRepository.findById(id).orElseThrow(() -> new DataNotFoundException("Greeting tidak ditemukan dengan ID: " + id));
+        return greetingRepository.findById(id).orElseThrow(() -> new DataNotFoundException("Greeting tidak ditemukan"));
+    }
+
+    @Override
+    public Greetings getGreetingByIdAndEventAccountId(UUID id, UUID accountId) {
+        return greetingRepository.findByIdAndEventAccountId(id, accountId).orElseThrow(()-> new DataNotFoundException("Greeting tidak ditemukan"));
     }
 
     @Override
     @Transactional
-    public GreetingsResponse update(UUID id, GreetingUpdateRequest payload) {
+    public GreetingsResponse update(UUID id, String editToken,GreetingUpdateRequest payload) {
         Greetings greeting = getGreetingById(id);
+        if(!EditTokenUtil.matches(editToken, greeting.getEditTokenHash())){
+            throw new ForbiddenBussinessRuleException("Anda tidak memiliki izin untuk melakukan update");
+        }
+
         if(greeting.getEvent().getEventName().equals(eventDemoName)){
             throw new BusinessRuleException("Event demo tidak dapat update ucapan");
         }
@@ -129,12 +144,15 @@ public class GreetingServiceImpl implements GreetingService {
     }
 
     @Override
-    public void deleteById(UUID id) {
-        Greetings greetings = greetingRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Greeting tidak ditemukan dengan ID: " + id));
-        cloudinaryService.deleteFile(greetings.getPhotoUrl(), "image");
-        cloudinaryService.deleteFile(greetings.getAudioUrl(), "video");
+    @Transactional
+    public void deleteById(UUID id, UUID accountId, Boolean isAdmin) {
+        Greetings greetings = isAdmin? getGreetingById(id):getGreetingByIdAndEventAccountId(id,accountId);
+        String photoUrl = greetings.getPhotoUrl();
+        String audioUrl = greetings.getAudioUrl();
         greetingRepository.delete(greetings);
+        greetingRepository.flush();
+        cloudinaryService.deleteFile(photoUrl, "image");
+        cloudinaryService.deleteFile(audioUrl, "video");
     }
 
     @Override

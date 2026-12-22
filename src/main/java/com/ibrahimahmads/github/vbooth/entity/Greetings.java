@@ -21,6 +21,8 @@ public class Greetings extends BaseCreatedEntity {
     @GeneratedValue
     @UuidGenerator
     private UUID id;
+    @Column(length = 64)
+    private String editTokenHash;
     private String guestName;
     private String photoUrl;
     private String audioUrl;

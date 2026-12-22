@@ -14,9 +14,10 @@ public interface GreetingService {
     GreetingsResponse save(GreetingRequest greetings);
     GreetingsResponse getResponseById(UUID id);
     Greetings getGreetingById(UUID id);
-    GreetingsResponse update(UUID id, GreetingUpdateRequest greetings);
+    Greetings getGreetingByIdAndEventAccountId(UUID id,UUID accountId);
+    GreetingsResponse update(UUID id, String editToken,GreetingUpdateRequest greetings);
     List<GreetingsResponse> getAll();
-    void deleteById(UUID id);
+    void deleteById(UUID id, UUID accountId, Boolean isAdmin);
     DownloadPhotoResponse downloadPhoto(UUID id) throws IOException;
     List<GreetingsResponse> getAllByEventId(UUID eventId);
 }

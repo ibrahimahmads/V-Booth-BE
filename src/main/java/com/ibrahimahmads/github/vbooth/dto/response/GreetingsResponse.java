@@ -1,5 +1,6 @@
 package com.ibrahimahmads.github.vbooth.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -9,10 +10,12 @@ import java.util.UUID;
 
 @Getter
 @Setter
-@Builder
+@Builder(toBuilder = true)
 @AllArgsConstructor
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class GreetingsResponse {
     private UUID id;
+    private String editToken;
     private String guestName;
     private String photoUrl;
     private String audioUrl;
