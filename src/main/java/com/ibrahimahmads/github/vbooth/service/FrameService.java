@@ -10,12 +10,12 @@ import java.util.List;
 import java.util.UUID;
 
 public interface FrameService {
-    FrameResponse saveFrame(FrameRequest payload);
+    FrameResponse saveFrame(FrameRequest payload, UUID accountId);
     List<FrameResponse> getAllFrames();
     List<FrameResponse> getAllFramesByEventId(UUID eventId);
     List<FrameResponse> saveBatchFrames(BatchFrameRequest payload);
-    FrameResponse updateFrame(UUID id, EditFrameRequest payload);
+    FrameResponse updateFrame(UUID id, UUID accountId, EditFrameRequest payload);
     Frame getFrameById(UUID id);
     FrameResponse getFrameResponseById(UUID id);
-    void deleteFrame(UUID id);
+    void deleteFrame(UUID id, UUID accountId);
 }

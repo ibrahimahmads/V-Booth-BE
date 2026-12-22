@@ -74,7 +74,7 @@ public class EventController {
     public ResponseEntity<String> deleteEvent(@PathVariable UUID id, Authentication authentication) {
         if(authentication.getPrincipal() == null ) throw new NullPointerException("login first to access this resource");
         UserContext userContext = (UserContext) authentication.getPrincipal();
-        eventService.delete(userContext.getAccountId(),id);
+        eventService.delete(id,userContext.getAccountId());
         return ResponseEntity.ok("Event deleted successfully");
     }
 

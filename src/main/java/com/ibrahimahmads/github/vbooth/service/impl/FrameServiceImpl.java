@@ -8,6 +8,7 @@ import com.ibrahimahmads.github.vbooth.entity.Event;
 import com.ibrahimahmads.github.vbooth.entity.Frame;
 import com.ibrahimahmads.github.vbooth.exception.custom.BusinessRuleException;
 import com.ibrahimahmads.github.vbooth.exception.custom.DataNotFoundException;
+import com.ibrahimahmads.github.vbooth.exception.custom.ForbiddenBussinessRuleException;
 import com.ibrahimahmads.github.vbooth.repository.FrameRepository;
 import com.ibrahimahmads.github.vbooth.service.CloudinaryService;
 import com.ibrahimahmads.github.vbooth.service.EventService;
@@ -31,8 +32,11 @@ public class FrameServiceImpl implements FrameService {
 
     @Override
     @Transactional
-    public FrameResponse saveFrame(FrameRequest payload) {
+    public FrameResponse saveFrame(FrameRequest payload, UUID accountId) {
         Event event = eventService.getEventById(payload.eventId());
+        if(!event.getAccount().getId().equals(accountId)){
+            throw new ForbiddenBussinessRuleException("Anda tidak memiliki izin untuk melakukan ini");
+        }
         if(event.getNumberOfFrames() + 1 > event.getPaket().getMaxFrame()){
             throw new BusinessRuleException("Jumlah frame melebihi batas maksimum");
         }
@@ -114,8 +118,11 @@ public class FrameServiceImpl implements FrameService {
 
     @Override
     @Transactional
-    public FrameResponse updateFrame(UUID id, EditFrameRequest payload) {
+    public FrameResponse updateFrame(UUID id,UUID accountId, EditFrameRequest payload) {
         Frame frame = getFrameById(id);
+        if(!frame.getEvent().getAccount().getId().equals(accountId)){
+            throw new ForbiddenBussinessRuleException("Anda tidak memiliki izin untuk melakukan ini");
+        }
         frame.setNameTheme(payload.nameTheme());
         if(payload.overlay() == null || payload.overlay().isEmpty()){
             return frameRepository.save(frame).toResponse();
@@ -137,8 +144,11 @@ public class FrameServiceImpl implements FrameService {
 
     @Override
     @Transactional
-    public void deleteFrame(UUID id) {
-        Frame frame = frameRepository.findById(id).orElseThrow();
+    public void deleteFrame(UUID id, UUID accountId) {
+        Frame frame = getFrameById(id);
+        if(!frame.getEvent().getAccount().getId().equals(accountId)){
+            throw new ForbiddenBussinessRuleException("Anda tidak memiliki izin untuk melakukan ini");
+        }
         String overlayUrl = frame.getOverlayUrl();
         frameRepository.delete(frame);
         frameRepository.flush();
