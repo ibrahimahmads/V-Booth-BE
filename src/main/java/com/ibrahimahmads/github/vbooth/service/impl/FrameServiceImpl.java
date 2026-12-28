@@ -56,9 +56,9 @@ public class FrameServiceImpl implements FrameService {
 
     @Override
     @Transactional
-    public List<FrameResponse> saveBatchFrames(BatchFrameRequest payload, boolean isAdmin) {
+    public List<FrameResponse> saveBatchFrames(BatchFrameRequest payload,UUID accountId,boolean isAdmin) {
         Event event = eventService.getEventById(payload.eventId());
-        assertCanManage(event, event.getAccount().getId(), isAdmin);
+        assertCanManage(event, accountId, isAdmin);
         if(event.getNumberOfFrames() + payload.frames().size() > event.getPaket().getMaxFrame()){
             throw new BusinessRuleException("Jumlah frame melebihi batas maksimum");
         }

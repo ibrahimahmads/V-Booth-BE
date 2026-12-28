@@ -13,7 +13,7 @@ public interface FrameService {
     FrameResponse saveFrame(FrameRequest payload, UUID accountId, boolean isAdmin);
     List<FrameResponse> getAllFrames();
     List<FrameResponse> getAllFramesByEventId(UUID eventId);
-    List<FrameResponse> saveBatchFrames(BatchFrameRequest payload, boolean isAdmin);
+    List<FrameResponse> saveBatchFrames(BatchFrameRequest payload, UUID accountId, boolean isAdmin);
     FrameResponse updateFrame(UUID id, UUID accountId, EditFrameRequest payload, boolean isAdmin);
     Frame getFrameById(UUID id);
     FrameResponse getFrameResponseById(UUID id);

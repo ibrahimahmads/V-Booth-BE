@@ -34,7 +34,7 @@ public class FrameController {
     @PostMapping(value = "/batch", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<List<FrameResponse>> saveBatchFrame(@Valid @ModelAttribute BatchFrameRequest payload, @AuthenticationPrincipal UserContext userContext) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(frameService.saveBatchFrames(payload,isAdmin(userContext)));
+        return ResponseEntity.status(HttpStatus.CREATED).body(frameService.saveBatchFrames(payload,userContext.getAccountId(),isAdmin(userContext)));
     }
 
     @GetMapping
