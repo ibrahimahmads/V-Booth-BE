@@ -16,6 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @RestController
@@ -27,13 +28,13 @@ public class FrameController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<FrameResponse> save(@ModelAttribute FrameRequest payload, @AuthenticationPrincipal UserContext userContext) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(frameService.saveFrame(payload, userContext.getAccountId()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(frameService.saveFrame(payload, userContext.getAccountId(), isAdmin(userContext)));
     }
 
     @PostMapping(value = "/batch", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<List<FrameResponse>> saveBatchFrame(@Valid @ModelAttribute BatchFrameRequest payload) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(frameService.saveBatchFrames(payload));
+    public ResponseEntity<List<FrameResponse>> saveBatchFrame(@Valid @ModelAttribute BatchFrameRequest payload, @AuthenticationPrincipal UserContext userContext) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(frameService.saveBatchFrames(payload,isAdmin(userContext)));
     }
 
     @GetMapping
@@ -55,13 +56,18 @@ public class FrameController {
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<FrameResponse> update(@ModelAttribute EditFrameRequest payload, @PathVariable UUID id, @AuthenticationPrincipal UserContext userContext) {
-        return ResponseEntity.ok(frameService.updateFrame(id, userContext.getAccountId(), payload));
+        return ResponseEntity.ok(frameService.updateFrame(id, userContext.getAccountId(), payload, isAdmin(userContext)));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable UUID id, @AuthenticationPrincipal UserContext userContext) {
-        frameService.deleteFrame(id, userContext.getAccountId());
+        frameService.deleteFrame(id, userContext.getAccountId(), isAdmin(userContext));
         return ResponseEntity.noContent().build();
+    }
+
+    private static boolean isAdmin(UserContext user) {
+        return user.getAuthorities().stream()
+                .anyMatch(a -> Objects.equals(a.getAuthority(), "ROLE_ADMIN"));
     }
 }

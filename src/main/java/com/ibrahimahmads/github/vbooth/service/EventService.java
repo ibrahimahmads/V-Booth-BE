@@ -8,6 +8,8 @@ import com.ibrahimahmads.github.vbooth.entity.Event;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,4 +27,6 @@ public interface EventService {
     Optional<EventResponse> getEventBySlug(String slug);
     Boolean isEventNameExist(String eventName);
     Event getEventByIdForUpdate(UUID id);
+    List<UUID> getAllIdActiveEvents();
+    void completeEvent(LocalDate currentDate);
 }

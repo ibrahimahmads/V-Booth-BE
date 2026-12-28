@@ -24,6 +24,7 @@ public class AccountController {
     private final AccountService accountService;
 
     @PostMapping("/set-initial-password")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<String> setInitialPassword(Authentication authentication,@RequestBody SetInitialPasswordRequest payload) {
         if(authentication.getPrincipal() == null ) throw new NullPointerException("login first to access this resource");
         UserContext userContext = (UserContext) authentication.getPrincipal();
@@ -32,6 +33,7 @@ public class AccountController {
     }
 
     @PostMapping("/change-password")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<String> changePassword(Authentication authentication, @RequestBody ChangePasswordRequest payload) {
         if(authentication.getPrincipal() == null ) throw new NullPointerException("login first to access this resource");
         UserContext userContext = (UserContext) authentication.getPrincipal();
@@ -54,6 +56,7 @@ public class AccountController {
     }
 
     @PostMapping("/set-initial-username")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<String> setInitialUsername(Authentication authentication, @RequestBody SetInitialUsernameRequest payload){
         if(authentication.getPrincipal() == null ) throw new NullPointerException("login first to access this resource");
         UserContext userContext = (UserContext) authentication.getPrincipal();
@@ -75,6 +78,7 @@ public class AccountController {
     }
 
     @PutMapping("/edit/me")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<AccountResponse> editMyProfil(Authentication authentication, @RequestBody EditAccountRequest payload){
         if(authentication.getPrincipal() == null ) throw new NullPointerException("login first to access this resource");
         UserContext userContext = (UserContext) authentication.getPrincipal();

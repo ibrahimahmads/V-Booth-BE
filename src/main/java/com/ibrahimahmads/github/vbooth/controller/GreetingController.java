@@ -63,7 +63,7 @@ public class GreetingController {
     @DeleteMapping(value = "/{id}")
     @PreAuthorize("hasAnyRole('USER','ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable UUID id,@AuthenticationPrincipal UserContext userContext) {
-        Boolean isAdmin = userContext.getAuthorities().stream().anyMatch(role -> Objects.equals(role.getAuthority(), "ADMIN"));
+        Boolean isAdmin = userContext.getAuthorities().stream().anyMatch(role -> Objects.equals(role.getAuthority(), "ROLE_ADMIN"));
         greetingService.deleteById(id,userContext.getAccountId(),isAdmin);
         return ResponseEntity.noContent().build();
     }

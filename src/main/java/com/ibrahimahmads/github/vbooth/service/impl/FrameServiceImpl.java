@@ -32,11 +32,9 @@ public class FrameServiceImpl implements FrameService {
 
     @Override
     @Transactional
-    public FrameResponse saveFrame(FrameRequest payload, UUID accountId) {
+    public FrameResponse saveFrame(FrameRequest payload, UUID accountId, boolean isAdmin) {
         Event event = eventService.getEventById(payload.eventId());
-        if(!event.getAccount().getId().equals(accountId)){
-            throw new ForbiddenBussinessRuleException("Anda tidak memiliki izin untuk melakukan ini");
-        }
+        assertCanManage(event, accountId, isAdmin);
         if(event.getNumberOfFrames() + 1 > event.getPaket().getMaxFrame()){
             throw new BusinessRuleException("Jumlah frame melebihi batas maksimum");
         }
@@ -58,8 +56,9 @@ public class FrameServiceImpl implements FrameService {
 
     @Override
     @Transactional
-    public List<FrameResponse> saveBatchFrames(BatchFrameRequest payload) {
+    public List<FrameResponse> saveBatchFrames(BatchFrameRequest payload, boolean isAdmin) {
         Event event = eventService.getEventById(payload.eventId());
+        assertCanManage(event, event.getAccount().getId(), isAdmin);
         if(event.getNumberOfFrames() + payload.frames().size() > event.getPaket().getMaxFrame()){
             throw new BusinessRuleException("Jumlah frame melebihi batas maksimum");
         }
@@ -118,11 +117,9 @@ public class FrameServiceImpl implements FrameService {
 
     @Override
     @Transactional
-    public FrameResponse updateFrame(UUID id,UUID accountId, EditFrameRequest payload) {
+    public FrameResponse updateFrame(UUID id,UUID accountId, EditFrameRequest payload, boolean isAdmin) {
         Frame frame = getFrameById(id);
-        if(!frame.getEvent().getAccount().getId().equals(accountId)){
-            throw new ForbiddenBussinessRuleException("Anda tidak memiliki izin untuk melakukan ini");
-        }
+        assertCanManage(frame.getEvent(), accountId, isAdmin);
         frame.setNameTheme(payload.nameTheme());
         if(payload.overlay() == null || payload.overlay().isEmpty()){
             return frameRepository.save(frame).toResponse();
@@ -144,15 +141,20 @@ public class FrameServiceImpl implements FrameService {
 
     @Override
     @Transactional
-    public void deleteFrame(UUID id, UUID accountId) {
+    public void deleteFrame(UUID id, UUID accountId, boolean isAdmin) {
         Frame frame = getFrameById(id);
-        if(!frame.getEvent().getAccount().getId().equals(accountId)){
-            throw new ForbiddenBussinessRuleException("Anda tidak memiliki izin untuk melakukan ini");
-        }
+        assertCanManage(frame.getEvent(), accountId, isAdmin);
         String overlayUrl = frame.getOverlayUrl();
         frameRepository.delete(frame);
         frameRepository.flush();
         deleteQuietly(overlayUrl);
+    }
+
+    private void assertCanManage(Event event, UUID accountId, boolean isAdmin) {
+        if (isAdmin) return;
+        if (event.getAccount() == null || !event.getAccount().getId().equals(accountId)) {
+            throw new ForbiddenBussinessRuleException("Anda tidak memiliki izin untuk melakukan ini");
+        }
     }
 
     private void deleteQuietly(String url) {

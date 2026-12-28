@@ -194,6 +194,16 @@ public class EventServiceImpl implements EventService {
     }
 
     @Override
+    public List<UUID> getAllIdActiveEvents() {
+        return eventRepository.findAllByEventStatus(EventStatus.ACTIVE);
+    }
+
+    @Override
+    public void completeEvent(LocalDate currentDate) {
+        eventRepository.completedEventStatus(EventStatus.ACTIVE, EventStatus.COMPLETED,currentDate);
+    }
+
+    @Override
     public Boolean isEventNameExist(String eventName) {
         return eventRepository.existsByEventName(eventName);
     }
