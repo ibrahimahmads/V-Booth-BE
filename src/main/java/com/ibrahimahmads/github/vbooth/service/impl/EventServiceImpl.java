@@ -176,31 +176,46 @@ public class EventServiceImpl implements EventService {
 
     @Override
     public void eventStatusRefresh(Event event) {
-        if (event.getEventStatus() == EventStatus.COMPLETED
-                || event.getEventStatus() == EventStatus.CANCELLED) {
+        if (event.getEventStatus() == EventStatus.COMPLETED || event.getEventStatus() == EventStatus.CANCELLED
+        || event.getEventStatus() == EventStatus.ARCHIVED) {
             return;
         }
 
         boolean hasSlug = event.getSlug() != null && !event.getSlug().isBlank();
         boolean hasFrame = event.getNumberOfFrames() > 0;
+        boolean hasEventDate = event.getEventDate() != null;
 
-        event.setEventStatus(hasSlug && hasFrame ? EventStatus.ACTIVE : EventStatus.DRAFT);
+        event.setEventStatus(hasSlug && hasFrame && hasEventDate? EventStatus.ACTIVE : EventStatus.DRAFT);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<EventResponse> getEventBySlug(String slug) {
-        return eventRepository.findBySlug(slug).map(Event::toResponse);
+        return eventRepository.findBySlug(slug).filter(e->e.getEventStatus() != EventStatus.ARCHIVED).map(Event::toResponse);
     }
 
     @Override
-    public List<UUID> getAllIdActiveEvents() {
-        return eventRepository.findAllByEventStatus(EventStatus.ACTIVE);
+    @Transactional
+    public int completeEvent(LocalDate cutOff) {
+        return eventRepository.completedEventStatus(EventStatus.ACTIVE, EventStatus.COMPLETED,cutOff);
     }
 
     @Override
-    public void completeEvent(LocalDate currentDate) {
-        eventRepository.completedEventStatus(EventStatus.ACTIVE, EventStatus.COMPLETED,currentDate);
+    @Transactional
+    public int archivedEvent(LocalDate today) {
+        List<Event> completedEventListToday = eventRepository.findAllByEventStatusAndEventDateBefore(EventStatus.COMPLETED,today);
+        int archived = 0;
+        for (Event event : completedEventListToday) {
+            if(event.getPaket() == null) continue;
+            Integer period = event.getPaket().getGaleryActivePeriod();
+            if(period == null) continue;
+            if(event.getEventDate().plusDays(period).isBefore(today)){
+                event.setEventStatus(EventStatus.ARCHIVED);
+                eventRepository.save(event);
+                archived++;
+            }
+        }
+        return archived;
     }
 
     @Override

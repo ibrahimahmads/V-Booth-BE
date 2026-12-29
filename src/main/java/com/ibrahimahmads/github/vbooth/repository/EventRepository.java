@@ -30,8 +30,6 @@ public interface EventRepository extends JpaRepository<Event, UUID> , JpaSpecifi
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select e from Event e where e.id = :id")
     Optional<Event> findByIdForUpdate(@Param("id") UUID id);
-    @Query("SELECT e.id FROM Event e WHERE e.eventStatus = :status")
-    List<UUID> findAllByEventStatus(EventStatus status);
     @Modifying(clearAutomatically = true)
     @Query("""
     UPDATE Event e 
@@ -39,7 +37,9 @@ public interface EventRepository extends JpaRepository<Event, UUID> , JpaSpecifi
     WHERE e.eventStatus = :activeStatus
     AND e.eventDate < :cutOffDate
     """)
-    void completedEventStatus(@Param("activeStatus") EventStatus statusActive,
+    int completedEventStatus(@Param("activeStatus") EventStatus statusActive,
                                   @Param("completedStatus") EventStatus statusCompleted,
                                   @Param("cutOffDate") LocalDate now);
+    @EntityGraph(attributePaths = "paket")
+    List<Event> findAllByEventStatusAndEventDateBefore(EventStatus status, LocalDate date);
 }

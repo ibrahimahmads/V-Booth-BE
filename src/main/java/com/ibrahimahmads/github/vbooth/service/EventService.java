@@ -27,6 +27,6 @@ public interface EventService {
     Optional<EventResponse> getEventBySlug(String slug);
     Boolean isEventNameExist(String eventName);
     Event getEventByIdForUpdate(UUID id);
-    List<UUID> getAllIdActiveEvents();
-    void completeEvent(LocalDate currentDate);
+    int completeEvent(LocalDate cutOff);
+    int archivedEvent(LocalDate today);
 }
