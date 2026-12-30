@@ -96,7 +96,7 @@ public class EventServiceImpl implements EventService {
             throw new BusinessRuleException("Nama event tidak boleh sama dengan nama 'demo'");
         }
 
-        if (event.getEventStatus() == EventStatus.COMPLETED || event.getEventStatus() == EventStatus.CANCELLED) {
+        if (event.getEventStatus() == EventStatus.COMPLETED || event.getEventStatus() == EventStatus.ARCHIVED || event.getEventStatus() == EventStatus.CANCELLED) {
             throw new BusinessRuleException("Event yang sudah selesai atau dibatalkan tidak dapat diubah");
         }
 
@@ -176,6 +176,7 @@ public class EventServiceImpl implements EventService {
 
     @Override
     public void eventStatusRefresh(Event event) {
+        if (event.getEventName().equals(eventDemoName)) return;
         if (event.getEventStatus() == EventStatus.COMPLETED || event.getEventStatus() == EventStatus.CANCELLED
         || event.getEventStatus() == EventStatus.ARCHIVED) {
             return;
@@ -202,7 +203,7 @@ public class EventServiceImpl implements EventService {
 
     @Override
     @Transactional
-    public int archivedEvent(LocalDate today) {
+    public int archivedExpiredEvent(LocalDate today) {
         List<Event> completedEventListToday = eventRepository.findAllByEventStatusAndEventDateBefore(EventStatus.COMPLETED,today);
         int archived = 0;
         for (Event event : completedEventListToday) {
@@ -211,7 +212,6 @@ public class EventServiceImpl implements EventService {
             if(period == null) continue;
             if(event.getEventDate().plusDays(period).isBefore(today)){
                 event.setEventStatus(EventStatus.ARCHIVED);
-                eventRepository.save(event);
                 archived++;
             }
         }

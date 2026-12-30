@@ -28,5 +28,5 @@ public interface EventService {
     Boolean isEventNameExist(String eventName);
     Event getEventByIdForUpdate(UUID id);
     int completeEvent(LocalDate cutOff);
-    int archivedEvent(LocalDate today);
+    int archivedExpiredEvent(LocalDate today);
 }

@@ -16,11 +16,11 @@ public class EventScheduler {
     private static final ZoneId ZONE = ZoneId.of("Asia/Jakarta");
     private final EventService eventService;
 
-    @Scheduled(cron = "0 5 0 * * *")
+    @Scheduled(cron = "0 5 0 * * *", zone = "Asia/Jakarta")
     public void markYesterdayEventsAsCompleted() {
         LocalDate today = LocalDate.now(ZONE);
         int completeEvent = eventService.completeEvent(today.minusDays(1));
-        int archiveEvent = eventService.archivedEvent(today);
+        int archiveEvent = eventService.archivedExpiredEvent(today);
         log.info("Scheduler event: {} diselesaikan, {} diarsipkan",completeEvent,archiveEvent);
     }
 }
